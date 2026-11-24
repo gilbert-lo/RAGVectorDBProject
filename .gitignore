@@ -1,0 +1,36 @@
+# ─── Node / Vite ─────────────────────────────────────────
+node_modules/
+dist/
+.env
+.env.*
+*.local
+
+# ─── .NET ────────────────────────────────────────────────
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+# Never commit real settings; secrets go in user-secrets or environment variables
+appsettings.Production.json
+appsettings.*.local.json
+secrets.json
+
+# Built frontend copied into the API for same-origin hosting
+WebAPI/wwwroot/
+
+# Docker secrets file (ragapi.env.example is the committed template)
+ragapi.env
+
+# dotnet publish output
+publish/
+
+# ─── Local data / tooling ────────────────────────────────
+*.db
+App_Data/
+.claude/settings.local.json
+
+# ─── OS / editors ────────────────────────────────────────
+Thumbs.db
+.DS_Store

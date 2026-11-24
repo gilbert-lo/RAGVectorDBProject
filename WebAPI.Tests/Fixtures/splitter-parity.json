@@ -1,0 +1,1009 @@
+[
+ {
+  "name": "auto_docx@500/75",
+  "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days\n\n",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary",
+    "from": 1,
+    "to": 7
+   },
+   {
+    "text": "2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions",
+    "from": 7,
+    "to": 11
+   },
+   {
+    "text": "3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process",
+    "from": 11,
+    "to": 15
+   },
+   {
+    "text": "4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days",
+    "from": 15,
+    "to": 21
+   }
+  ]
+ },
+ {
+  "name": "auto_docx@200/0",
+  "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days\n\n",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information",
+    "from": 1,
+    "to": 3
+   },
+   {
+    "text": "Name: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary",
+    "from": 5,
+    "to": 7
+   },
+   {
+    "text": "Liability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "per person / $300,000 per accidentMedical Payments: $5,000 per person",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "3. Exclusions",
+    "from": 11,
+    "to": 11
+   },
+   {
+    "text": "This policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "4. Claims Process",
+    "from": 15,
+    "to": 15
+   },
+   {
+    "text": "To file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": ". Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days",
+    "from": 19,
+    "to": 21
+   }
+  ]
+ },
+ {
+  "name": "auto_docx@1000/200",
+  "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days\n\n",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process",
+    "from": 1,
+    "to": 15
+   },
+   {
+    "text": "4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days",
+    "from": 15,
+    "to": 21
+   }
+  ]
+ },
+ {
+  "name": "auto_docx@100/50",
+  "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information\n\nName: John A. DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456\n\n2. Coverage Summary\n\nLiability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person\n\n3. Exclusions\n\nThis policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed contests- Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration\n\n4. Claims Process\n\nTo file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident. Provide the policy number, date and location of the incident, description of damages, and contact details of all involved parties. A claims adjuster will be assigned within 2 business days.\n\n5. Premium & Payment\n\nAnnual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days\n\n",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Auto Insurance Policy — Policy No. AUT-2024-00192\n\n1. Policyholder Information",
+    "from": 1,
+    "to": 3
+   },
+   {
+    "text": "Name: John A",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": ". DoeAddress: 4521 Maple Street, Austin, TX 78701Policy Period: January 1, 2024 – January 1,",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": "78701Policy Period: January 1, 2024 – January 1, 2025Vehicle: 2021 Toyota Camry, VIN:",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": "– January 1, 2025Vehicle: 2021 Toyota Camry, VIN: 4T1BF1FK5MU123456",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": "2. Coverage Summary",
+    "from": 7,
+    "to": 7
+   },
+   {
+    "text": "Liability Coverage: $100,000 per person / $300,000 per accidentProperty Damage Liability:",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "/ $300,000 per accidentProperty Damage Liability: $50,000Collision Coverage: $500",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "Damage Liability: $50,000Collision Coverage: $500 deductibleComprehensive Coverage: $250",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "$500 deductibleComprehensive Coverage: $250 deductibleUninsured Motorist: $100,000 per person /",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "Motorist: $100,000 per person / $300,000 per accidentMedical Payments: $5,000 per person",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "3. Exclusions",
+    "from": 11,
+    "to": 11
+   },
+   {
+    "text": "This policy does not cover:- Intentional damage caused by the insured- Use of the vehicle for",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "caused by the insured- Use of the vehicle for commercial hire or delivery services- Racing or speed",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "hire or delivery services- Racing or speed contests- Damage while the driver is under the influence",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "Damage while the driver is under the influence of alcohol or controlled substances- Wear and tear,",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "alcohol or controlled substances- Wear and tear, mechanical breakdown, or gradual deterioration",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "4. Claims Process",
+    "from": 15,
+    "to": 15
+   },
+   {
+    "text": "To file a claim, contact our 24/7 claims line at 1-800-555-0192 within 72 hours of the incident",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": ". Provide the policy number, date and location of the incident, description of damages, and contact",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "the incident, description of damages, and contact details of all involved parties",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": ". A claims adjuster will be assigned within 2 business days.",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "5. Premium & Payment",
+    "from": 19,
+    "to": 19
+   },
+   {
+    "text": "Annual Premium: $1,248.00Payment Schedule: Monthly installments of $104.00Payment Due Date: 1st of",
+    "from": 21,
+    "to": 21
+   },
+   {
+    "text": "installments of $104.00Payment Due Date: 1st of each monthLate Payment Grace Period: 10 days",
+    "from": 21,
+    "to": 21
+   }
+  ]
+ },
+ {
+  "name": "home_docx@500/75",
+  "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.\n\n",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage",
+    "from": 1,
+    "to": 7
+   },
+   {
+    "text": "2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered",
+    "from": 7,
+    "to": 15
+   },
+   {
+    "text": "4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim",
+    "from": 15,
+    "to": 23
+   },
+   {
+    "text": "6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.",
+    "from": 23,
+    "to": 25
+   }
+  ]
+ },
+ {
+  "name": "home_docx@200/0",
+  "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.\n\n",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information",
+    "from": 1,
+    "to": 3
+   },
+   {
+    "text": "Insured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage",
+    "from": 5,
+    "to": 7
+   },
+   {
+    "text": "Coverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "A)Deductible: $1,000 per occurrence",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.",
+    "from": 11,
+    "to": 13
+   },
+   {
+    "text": "4. Named Perils Covered",
+    "from": 15,
+    "to": 15
+   },
+   {
+    "text": "Fire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "water discharge",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim",
+    "from": 19,
+    "to": 23
+   },
+   {
+    "text": "Report property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs",
+    "from": 25,
+    "to": 25
+   },
+   {
+    "text": ". A field adjuster will inspect the property within 5 business days of the claim filing.",
+    "from": 25,
+    "to": 25
+   }
+  ]
+ },
+ {
+  "name": "home_docx@1000/200",
+  "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.\n\n",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions",
+    "from": 1,
+    "to": 19
+   },
+   {
+    "text": "5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.",
+    "from": 19,
+    "to": 25
+   }
+  ]
+ },
+ {
+  "name": "home_docx@100/50",
+  "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information\n\nInsured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025\n\n2. Dwelling Coverage\n\nCoverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence\n\n3. Liability Protection\n\nPersonal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured on your property.\n\n4. Named Perils Covered\n\nFire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge\n\n5. Exclusions\n\nFlood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss\n\n6. Filing a Claim\n\nReport property damage or loss immediately by calling 1-800-555-0445. Document all damages with photos before making temporary repairs. Keep all receipts for emergency repairs. A field adjuster will inspect the property within 5 business days of the claim filing.\n\n",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Homeowners Insurance Policy — Policy No. HOM-2024-00445\n\n1. Property Information",
+    "from": 1,
+    "to": 3
+   },
+   {
+    "text": "Insured Property: 4521 Maple Street, Austin, TX 78701Construction Type: FrameYear Built: 2005Square",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": "Type: FrameYear Built: 2005Square Footage: 2,100 sq ftPolicy Period: March 1, 2024 – March 1, 2025",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "text": "2. Dwelling Coverage",
+    "from": 7,
+    "to": 7
+   },
+   {
+    "text": "Coverage A – Dwelling: $350,000Coverage B – Other Structures: $35,000 (10% of Coverage A)Coverage C",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "Structures: $35,000 (10% of Coverage A)Coverage C – Personal Property: $175,000 (50% of Coverage",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "C – Personal Property: $175,000 (50% of Coverage A)Coverage D – Loss of Use: $70,000 (20% of",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "A)Coverage D – Loss of Use: $70,000 (20% of Coverage A)Deductible: $1,000 per occurrence",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "3. Liability Protection",
+    "from": 11,
+    "to": 11
+   },
+   {
+    "text": "Personal Liability: $300,000 per occurrenceMedical Payments to Others: $5,000 per personThis covers",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "Payments to Others: $5,000 per personThis covers legal expenses and damages if someone is injured",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "legal expenses and damages if someone is injured on your property.",
+    "from": 13,
+    "to": 13
+   },
+   {
+    "text": "4. Named Perils Covered",
+    "from": 15,
+    "to": 15
+   },
+   {
+    "text": "Fire and lightningWindstorm and hailExplosionRiot or civil commotionAircraft and vehicle",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "or civil commotionAircraft and vehicle damageSmoke damageVandalism and malicious",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "vehicle damageSmoke damageVandalism and malicious mischiefTheftFalling objectsWeight of ice, snow,",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "mischiefTheftFalling objectsWeight of ice, snow, or sleetAccidental water discharge",
+    "from": 17,
+    "to": 17
+   },
+   {
+    "text": "5. Exclusions",
+    "from": 19,
+    "to": 19
+   },
+   {
+    "text": "Flood damage (separate flood policy required)Earthquake damageMold resulting from neglectNormal",
+    "from": 21,
+    "to": 21
+   },
+   {
+    "text": "damageMold resulting from neglectNormal wear and tearPower failureNeglect or intentional loss",
+    "from": 21,
+    "to": 21
+   },
+   {
+    "text": "6. Filing a Claim",
+    "from": 23,
+    "to": 23
+   },
+   {
+    "text": "Report property damage or loss immediately by calling 1-800-555-0445",
+    "from": 25,
+    "to": 25
+   },
+   {
+    "text": ". Document all damages with photos before making temporary repairs",
+    "from": 25,
+    "to": 25
+   },
+   {
+    "text": ". Keep all receipts for emergency repairs",
+    "from": 25,
+    "to": 25
+   },
+   {
+    "text": ". A field adjuster will inspect the property within 5 business days of the claim filing.",
+    "from": 25,
+    "to": 25
+   }
+  ]
+ },
+ {
+  "name": "newline_runs@500/75",
+  "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+    "from": 1,
+    "to": 11
+   }
+  ]
+ },
+ {
+  "name": "newline_runs@200/0",
+  "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "text": "Second paragraph? Yes",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": ". word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "End.",
+    "from": 11,
+    "to": 11
+   }
+  ]
+ },
+ {
+  "name": "newline_runs@1000/200",
+  "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+    "from": 1,
+    "to": 11
+   }
+  ]
+ },
+ {
+  "name": "newline_runs@100/50",
+  "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!\n\n\nSecond paragraph? Yes. word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n\nEnd.",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Title\n\n\n\nFirst paragraph line one.\nLine two!",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "text": "Second paragraph? Yes",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": ". word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "word word word word word word word word word word word",
+    "from": 9,
+    "to": 9
+   },
+   {
+    "text": "End.",
+    "from": 11,
+    "to": 11
+   }
+  ]
+ },
+ {
+  "name": "long_word@500/75",
+  "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+    "from": 1,
+    "to": 1
+   }
+  ]
+ },
+ {
+  "name": "long_word@200/0",
+  "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Start",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+    "from": 1,
+    "to": 1
+   }
+  ]
+ },
+ {
+  "name": "long_word@1000/200",
+  "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+    "from": 1,
+    "to": 1
+   }
+  ]
+ },
+ {
+  "name": "long_word@100/50",
+  "text": "Start xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx middle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy end.",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Start",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "middle",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "end.",
+    "from": 1,
+    "to": 1
+   }
+  ]
+ },
+ {
+  "name": "leading_whitespace@500/75",
+  "text": "\n\n   Indented start.\n\nAnother block with trailing spaces.   \n\n\n",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Indented start.\n\nAnother block with trailing spaces.",
+    "from": 3,
+    "to": 5
+   }
+  ]
+ },
+ {
+  "name": "leading_whitespace@200/0",
+  "text": "\n\n   Indented start.\n\nAnother block with trailing spaces.   \n\n\n",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Indented start.\n\nAnother block with trailing spaces.",
+    "from": 3,
+    "to": 5
+   }
+  ]
+ },
+ {
+  "name": "leading_whitespace@1000/200",
+  "text": "\n\n   Indented start.\n\nAnother block with trailing spaces.   \n\n\n",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Indented start.\n\nAnother block with trailing spaces.",
+    "from": 3,
+    "to": 5
+   }
+  ]
+ },
+ {
+  "name": "leading_whitespace@100/50",
+  "text": "\n\n   Indented start.\n\nAnother block with trailing spaces.   \n\n\n",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Indented start.\n\nAnother block with trailing spaces.",
+    "from": 3,
+    "to": 5
+   }
+  ]
+ },
+ {
+  "name": "unicode@500/75",
+  "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. \n\n日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+  "chunkSize": 500,
+  "chunkOverlap": 75,
+  "chunks": [
+   {
+    "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé.",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+    "from": 3,
+    "to": 3
+   }
+  ]
+ },
+ {
+  "name": "unicode@200/0",
+  "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. \n\n日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+  "chunkSize": 200,
+  "chunkOverlap": 0,
+  "chunks": [
+   {
+    "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé.",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+    "from": 3,
+    "to": 3
+   }
+  ]
+ },
+ {
+  "name": "unicode@1000/200",
+  "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. \n\n日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+  "chunkSize": 1000,
+  "chunkOverlap": 200,
+  "chunks": [
+   {
+    "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé.",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+    "from": 3,
+    "to": 3
+   }
+  ]
+ },
+ {
+  "name": "unicode@100/50",
+  "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. \n\n日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+  "chunkSize": 100,
+  "chunkOverlap": 50,
+  "chunks": [
+   {
+    "text": "Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé. Café déjà vu — naïve résumé",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": ". Café déjà vu — naïve résumé. Café déjà vu — naïve résumé.",
+    "from": 1,
+    "to": 1
+   },
+   {
+    "text": "日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "テキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテ",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "キスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキ",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "スト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキス",
+    "from": 3,
+    "to": 3
+   },
+   {
+    "text": "語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。日本語のテキスト。",
+    "from": 3,
+    "to": 3
+   }
+  ]
+ }
+]

@@ -1,0 +1,25 @@
+# Keep the build context small and never send secrets or local state to Docker.
+# Patterns are relative to the repo root, so use **/ for folders that can appear at any depth.
+.git
+.gitignore
+**/.vs
+**/.vscode
+.claude
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/TestResults
+WebAPI.Tests
+WebAPI/wwwroot
+publish
+sample-docs
+*.md
+
+# Secrets / env files
+ragapi.env
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.*.local.json
+**/appsettings.Production.json

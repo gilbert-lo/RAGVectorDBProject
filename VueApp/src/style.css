@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────────────────── */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2
+           bg-primary-600 hover:bg-primary-700 active:bg-primary-800
+           text-white font-semibold py-2 px-4 rounded-lg
+           transition-colors duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2
+           bg-white hover:bg-gray-50 active:bg-gray-100
+           text-gray-700 font-semibold py-2 px-4 rounded-lg
+           border border-gray-300
+           transition-colors duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2
+           bg-red-600 hover:bg-red-700 active:bg-red-800
+           text-white font-semibold py-2 px-4 rounded-lg
+           transition-colors duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-success {
+    @apply inline-flex items-center justify-center gap-2
+           bg-green-600 hover:bg-green-700 active:bg-green-800
+           text-white font-semibold py-2 px-4 rounded-lg
+           transition-colors duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* ── Cards ───────────────────────────────────────────────────── */
+  .card {
+    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6;
+  }
+
+  .card-hover {
+    @apply card hover:shadow-md transition-shadow duration-200;
+  }
+
+  /* ── Form fields ─────────────────────────────────────────────── */
+  .input-field {
+    @apply w-full px-3 py-2 border border-gray-300 rounded-lg
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+           transition-all duration-150 text-sm;
+  }
+
+  /* ── Status badges ───────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-pending  { @apply badge bg-gray-100 text-gray-600; }
+  .badge-active   { @apply badge bg-blue-100 text-blue-700; }
+  .badge-complete { @apply badge bg-green-100 text-green-700; }
+  .badge-error    { @apply badge bg-red-100 text-red-700; }
+
+  /* ── Error alert ─────────────────────────────────────────────── */
+  .alert-error {
+    @apply flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm;
+  }
+
+  .alert-info {
+    @apply flex items-start gap-3 p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 text-sm;
+  }
+
+  .alert-success {
+    @apply flex items-start gap-3 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm;
+  }
+}
+
+/* ── Range slider override ───────────────────────────────────────── */
+input[type='range'] {
+  @apply accent-primary-600;
+}
+
+/* ── Scrollbar thin for chat ─────────────────────────────────────── */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.scrollbar-thin::-webkit-scrollbar       { width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }

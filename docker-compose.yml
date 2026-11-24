@@ -1,0 +1,15 @@
+# Run the whole app (API + frontend) in one container:
+#   copy ragapi.env.example to ragapi.env, fill in the keys, then
+#   docker build -t ragsite:latest .
+#   docker compose up -d              → http://localhost:8080
+# (On Windows, `docker compose up --build` may fail with a bake "fs.read" privilege error;
+#  building with `docker build` first avoids it.)
+services:
+  ragapi:
+    build: .
+    image: ragsite:latest
+    ports:
+      - "8080:8080"
+    env_file:
+      - ragapi.env        # secrets — git-ignored, never baked into the image
+    restart: unless-stopped
