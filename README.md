@@ -105,3 +105,20 @@ Override them with user-secrets in development, or with environment variables in
 | `Chroma:CollectionName` | `knowledge-base` | Collection to use (created on first ingest) |
 | `Ingestion:MaxUploadMegabytes` | `30` | Upload size limit |
 | `Rag:DefaultK` | `8` | Chunks retrieved per question |
+| `Rag:CustomInstructions` | *(empty)* | Extra rules added to the answer prompt |
+| `Demo:Enabled` | `false` | Public read-only demo: no uploads/changes, rate-limited questions, cheaper model |
+
+## Knowledge-base profile
+
+After documents are added or removed, the API asks `gpt-4o-mini` to summarise them into a short
+**profile**: a description, key terms and suggested questions. It is stored with the Chroma collection,
+so every app instance pointed at that collection uses it. The profile tailors the answer prompt, and
+replaces the generic "Try asking" suggestions on the Query page. Each retrieved excerpt is also labelled
+with its source (`[document, page]`), so answers cite documents accurately.
+
+## Public demo mode
+
+Set `Demo__Enabled=true` on a public deployment. The API then blocks every upload, change and
+delete (403), limits questions per visitor and per day (429 with a friendly message), and answers
+with `Demo:AnswerModel` (gpt-4o-mini). The UI turns into a simple "just ask" page. Prepare the
+documents locally, point the public site at the same collection, and see [DEPLOYMENT.md](DEPLOYMENT.md#public-demo).

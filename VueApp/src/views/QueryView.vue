@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { useQuery } from '@/composables/useQuery'
 import { useRagChain } from '@/composables/useRagChain'
 import { usePipelineStore } from '@/stores/usePipelineStore'
+import { api } from '@/services/apiClient'
+import { ensureProfile } from '@/services/profileAutoGen'
 import AnswerCard from '@/components/AnswerCard.vue'
 
 const router   = useRouter()
@@ -51,20 +53,38 @@ const onKeydown = (e) => {
   }
 }
 
-// Suggested starter questions
-const suggestions = [
+// Suggested starter questions: generated from the documents (knowledge-base profile) when available
+const GENERIC_SUGGESTIONS = [
   'Give me a summary of the main topics covered in the documents.',
   'What are the key points from the uploaded files?',
   'What definitions or terms are explained in the documents?',
   'Are there any important dates, deadlines, or numbers mentioned?'
 ]
+const suggestions = computed(() =>
+  pipeline.profile?.suggestedQuestions?.length ? pipeline.profile.suggestedQuestions : GENERIC_SUGGESTIONS
+)
 
 const sendSuggestion = (q) => {
   userInput.value = q
   send()
 }
 
-onMounted(scrollToBottom)
+// Demo mode tightens limits (the API enforces them; the UI just matches)
+const maxK = computed(() => (pipeline.isDemo ? pipeline.demoInfo?.maxK : null) ?? 10)
+const maxQuestionLength = computed(() => (pipeline.isDemo ? pipeline.demoInfo?.maxQuestionLength : null) ?? undefined)
+
+onMounted(async () => {
+  scrollToBottom()
+  // Load the profile if we got here without it (e.g. the chain was built in an earlier step),
+  // and generate it in the background if the collection doesn't have one yet
+  if (!pipeline.profile && pipeline.hasRagChain) {
+    try {
+      const info = await api.getCollection()
+      pipeline.setProfile(info.profile)
+      ensureProfile(pipeline, info)
+    } catch { /* generic suggestions are fine */ }
+  }
+})
 </script>
 
 <template>
@@ -80,7 +100,9 @@ onMounted(scrollToBottom)
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-xl font-bold text-gray-900">💬 Document Q&amp;A</h1>
-          <p class="text-gray-500 text-sm mt-0.5">Ask questions about your documents.</p>
+          <p class="text-gray-500 text-sm mt-0.5 line-clamp-2" :title="pipeline.profile?.description">
+            {{ pipeline.profile?.description ?? 'Ask questions about your documents.' }}
+          </p>
         </div>
         <button
           v-if="hasHistory"
@@ -97,7 +119,7 @@ onMounted(scrollToBottom)
         <input
           v-model.number="kRetrieve"
           @change="updateK(kRetrieve)"
-          type="range" min="1" max="10" step="1"
+          type="range" min="1" :max="maxK" step="1"
           class="flex-1 h-2 rounded-lg appearance-none cursor-pointer"
         />
         <span class="font-mono font-bold text-primary-700 w-4 text-center">{{ kRetrieve }}</span>
@@ -139,6 +161,9 @@ onMounted(scrollToBottom)
         <!-- Suggestion chips -->
         <div v-if="pipeline.hasRagChain" class="flex flex-col gap-2 w-full max-w-md">
           <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Try asking:</p>
+          <p v-if="pipeline.profileGenerating" class="text-xs text-primary-600 animate-pulse">
+            🧭 Tailoring suggestions to your documents…
+          </p>
           <button
             v-for="suggestion in suggestions"
             :key="suggestion"
@@ -211,6 +236,7 @@ onMounted(scrollToBottom)
           @keydown="onKeydown"
           :disabled="!pipeline.hasRagChain || isThinking"
           placeholder="Ask a question about your documents… (Ctrl+Enter to send)"
+          :maxlength="maxQuestionLength"
           rows="2"
           class="input-field flex-1 resize-none text-sm"
           style="min-height: 3rem; max-height: 8rem;"
@@ -231,7 +257,10 @@ onMounted(scrollToBottom)
         </button>
       </div>
       <p class="text-xs text-gray-400 mt-1 flex justify-between gap-2">
-        <span>Follow-up questions use the last 3 exchanges as context · <em>Clear</em> starts a new conversation</span>
+        <span>
+          Follow-up questions use the last 3 exchanges as context · <em>Clear</em> starts a new conversation
+          <template v-if="pipeline.isDemo"> · Demo: up to {{ pipeline.demoInfo?.queriesPerDayPerVisitor }} questions per day</template>
+        </span>
         <span class="flex-shrink-0">Ctrl+Enter to send</span>
       </p>
     </div>

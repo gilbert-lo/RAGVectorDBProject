@@ -15,9 +15,11 @@ public sealed record ChunkRecord(
         : null;
 }
 
+/// <param name="Metadata">Collection-level metadata (flat scalar values). The app stores its knowledge-base profile here.</param>
 public sealed record ChromaCollection(
     [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("name")] string Name);
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("metadata")] Dictionary<string, JsonElement>? Metadata = null);
 
 /// <summary>Builders for Chroma <c>where_document</c> filters.</summary>
 public static class WhereDocument
@@ -66,6 +68,11 @@ internal sealed class ChromaAddRequest
 internal sealed class ChromaDeleteRequest
 {
     [JsonPropertyName("where")] public required object Where { get; init; }
+}
+
+internal sealed class ChromaUpdateCollectionRequest
+{
+    [JsonPropertyName("new_metadata")] public required IReadOnlyDictionary<string, object> NewMetadata { get; init; }
 }
 
 internal sealed class ChromaQueryRequest

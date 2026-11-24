@@ -96,16 +96,23 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
         Assert.Equal("text/event-stream", ingest.Content.Headers.ContentType?.MediaType);
         var events = ParseSse(await ingest.Content.ReadAsStringAsync());
         Assert.Equal("progress", events[0].Event);
+        Assert.Equal(total, events.Last(e => e.Event == "progress").Data.GetProperty("current").GetInt32());
+        Assert.Equal("status", events[^2].Event);   // "Generating knowledge base profile…"
         Assert.Equal("done", events[^1].Event);
-        Assert.Equal(total, events[^2].Data.GetProperty("current").GetInt32());
         var done = events[^1].Data;
         Assert.Equal(total, done.GetProperty("count").GetInt32());
         Assert.Equal(2, done.GetProperty("added").GetArrayLength());
 
-        // 5. Collection info
+        // Profile generated from the ingested documents
+        var profile = done.GetProperty("profile");
+        Assert.Equal("Test documents about coverage and deductibles.", profile.GetProperty("description").GetString());
+        Assert.Equal(["notes.txt", "policy.txt"], profile.GetProperty("documents").EnumerateArray().Select(s => s.GetString()));
+
+        // 5. Collection info (includes the stored profile)
         var info = await _client.GetFromJsonAsync<JsonElement>("/api/collection");
         Assert.True(info.GetProperty("exists").GetBoolean());
         Assert.Equal(["notes.txt", "policy.txt"], info.GetProperty("sources").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(2, info.GetProperty("profile").GetProperty("suggestedQuestions").GetArrayLength());
 
         // 6. Query works against what was ingested
         var answer = await (await _client.PostAsJsonAsync("/api/query", new { question = "What is the deductible?", k = 2 }))
@@ -114,9 +121,16 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
         // 2 semantic + keyword matches for "deductible", de-duplicated
         Assert.True(answer.GetProperty("context").GetArrayLength() >= 2);
 
-        // 7. Delete one source
+        // The answer prompt now knows what the knowledge base is about, and labels sources
+        var answerPrompt = _factory.Chat.Calls.Last(c => c.Model == ChatModelKind.Answer).SystemPrompt;
+        Assert.Contains("About this knowledge base: Test documents about coverage and deductibles.", answerPrompt);
+        Assert.Contains("[policy.txt]", answerPrompt);
+
+        // 7. Delete one source — the profile is regenerated for what's left
         var del = await _client.DeleteAsync("/api/collection/sources?source=notes.txt");
         Assert.Equal(HttpStatusCode.OK, del.StatusCode);
+        var delBody = await del.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(["policy.txt"], delBody.GetProperty("profile").GetProperty("documents").EnumerateArray().Select(s => s.GetString()));
         info = await _client.GetFromJsonAsync<JsonElement>("/api/collection");
         Assert.Equal(["policy.txt"], info.GetProperty("sources").EnumerateArray().Select(s => s.GetString()));
 
@@ -169,6 +183,40 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
             .Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal("What is covered?", body.GetProperty("standaloneQuestion").GetString());
+    }
+
+    [Fact]
+    public async Task ProfileFailure_DoesNotFailIngest_AndRegenerateEndpointRetries()
+    {
+        _factory.Chat.ProfileReply = _ => "sorry, no JSON today";
+        try
+        {
+            var upload = await (await _client.PostAsync("/api/documents", Upload(("x.txt", LongText))))
+                .Content.ReadFromJsonAsync<JsonElement>();
+            var sessionId = upload.GetProperty("sessionId").GetString();
+            await _client.PostAsJsonAsync($"/api/sessions/{sessionId}/chunks", new { chunkSize = 300, chunkOverlap = 0 });
+
+            var events = ParseSse(await (await _client.PostAsJsonAsync("/api/collection/ingest", new { sessionId, mode = "replace" }))
+                .Content.ReadAsStringAsync());
+            var done = events[^1];
+            Assert.Equal("done", done.Event);
+            Assert.Equal(JsonValueKind.Null, done.Data.GetProperty("profile").ValueKind);
+            Assert.Contains("could not be generated", done.Data.GetProperty("profileWarning").GetString());
+
+            // A failed regenerate reports an error…
+            Assert.Equal(HttpStatusCode.BadGateway, (await _client.PostAsync("/api/collection/profile", null)).StatusCode);
+
+            // …and once the model behaves, regenerate works
+            _factory.Chat.ProfileReply = null;
+            var regen = await _client.PostAsync("/api/collection/profile", null);
+            Assert.Equal(HttpStatusCode.OK, regen.StatusCode);
+            Assert.Equal(["x.txt"], (await regen.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("documents").EnumerateArray().Select(s => s.GetString()));
+        }
+        finally
+        {
+            _factory.Chat.ProfileReply = null;
+        }
     }
 
     [Fact]

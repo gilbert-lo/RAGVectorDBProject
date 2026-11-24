@@ -1,4 +1,5 @@
 using System.ClientModel;
+using System.Text.Json;
 using Microsoft.Extensions.Options;
 using WebAPI.Chroma;
 using WebAPI.Options;
@@ -26,6 +27,7 @@ public interface IRagService
 public sealed class RagService(
     IRetriever retriever,
     IChatService chat,
+    IProfileService profiles,
     IOptions<RagOptions> options,
     ILogger<RagService> logger) : IRagService
 {
@@ -35,8 +37,9 @@ public sealed class RagService(
         var turns = PrepareHistory(history, opts.MaxHistoryMessages, opts.MaxHistoryMessageLength);
 
         var standalone = await RewriteFollowUpAsync(question, turns, ct);
+        var profileTask = profiles.GetAsync(ct);
         var context = await retriever.RetrieveAsync(standalone, k, ct);
-        var systemPrompt = BuildSystemPrompt(standalone, context);
+        var systemPrompt = BuildSystemPrompt(standalone, context, await profileTask, opts.CustomInstructions);
         var answer = await chat.CompleteAsync(systemPrompt, turns, question, ChatModelKind.Answer, ct);
 
         return new RagAnswer(string.IsNullOrWhiteSpace(answer) ? "No answer generated." : answer, standalone, context);
@@ -135,27 +138,53 @@ public sealed class RagService(
 
     // ─── Step 3: answer prompt ──────────────────────────────────────────────
 
-    /// <summary>Retrieved chunks joined with a blank line ("stuff" strategy) plus the standalone question.</summary>
-    public static string BuildSystemPrompt(string question, IReadOnlyList<ChunkRecord> context)
+    /// <summary>
+    /// The answer prompt: what the knowledge base contains (generated profile), optional custom instructions,
+    /// the retrieved chunks each labelled with their source ("stuff" strategy), and the standalone question.
+    /// </summary>
+    public static string BuildSystemPrompt(
+        string question, IReadOnlyList<ChunkRecord> context, KnowledgeBaseProfile? profile = null, string? customInstructions = null)
     {
-        var contextText = string.Join("\n\n", context.Select(c => c.PageContent));
+        var contextText = string.Join("\n\n", context.Select(c => $"{SourceLabel(c)}\n{c.PageContent}"));
+
+        var about = profile is null
+            ? string.Empty
+            : $"\nAbout this knowledge base: {profile.Description}"
+              + (profile.KeyTerms.Count > 0 ? $"\nImportant terms: {string.Join(", ", profile.KeyTerms)}" : string.Empty)
+              + "\n";
+
+        var custom = string.IsNullOrWhiteSpace(customInstructions)
+            ? string.Empty
+            : $"\nAdditional instructions:\n{customInstructions.Trim()}\n";
+
         return SystemPromptTemplate
+            .Replace("{about}", about)
+            .Replace("{custom}", custom)
             .Replace("{context}", contextText)
             .Replace("{input}", question);
     }
 
+    /// <summary>"[home_policy.docx]" or "[faq.pdf, page 2]" — lets the model tell sources apart and cite them.</summary>
+    public static string SourceLabel(ChunkRecord chunk)
+    {
+        var source = chunk.Source ?? "unknown source";
+        return chunk.Metadata.TryGetValue("page", out var page) && page.ValueKind == JsonValueKind.Number
+            ? $"[{source}, page {page.GetRawText()}]"
+            : $"[{source}]";
+    }
+
     internal const string SystemPromptTemplate =
         """
-        You are a knowledgeable assistant for an internal document knowledge base. Your role is to help users find accurate information from the uploaded documents.
-
+        You are a knowledgeable assistant for a document knowledge base. Your role is to help users find accurate information from the uploaded documents.
+        {about}
         RULES:
         1. Answer ONLY from the provided context. Never fabricate information not found in the documents.
         2. If the answer is not in the context, say: "I could not find this information in the current documents."
-        3. When relevant, reference specific document names, section titles, or key details found in the context.
+        3. Each excerpt in the context starts with its source in [brackets]. When you state a key fact, cite its source naturally, e.g. "(home_insurance_policy.docx)" or "(insurance_faq.pdf, page 2)".
         4. Use clear, professional language.
         5. For complex questions, structure your response with bullet points or numbered steps.
         6. Earlier messages in the conversation only tell you what the user is referring to. Facts must still come from the context below.
-
+        {custom}
         Context retrieved from the knowledge base:
         {context}
 

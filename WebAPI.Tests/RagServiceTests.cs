@@ -14,22 +14,73 @@ public class RagServiceTests
     private static ChatTurn U(string text) => new(ChatTurn.User, text);
     private static ChatTurn A(string text) => new(ChatTurn.Assistant, text);
 
-    private static RagService Create(FakeRetriever retriever, FakeChat chat, int maxHistory = 6, int maxLength = 2000) =>
-        new(retriever, chat,
-            MsOptions.Create(new RagOptions { MaxHistoryMessages = maxHistory, MaxHistoryMessageLength = maxLength }),
+    private static ChunkRecord SourcedChunk(string text, string source, int? page = null)
+    {
+        var meta = new Dictionary<string, JsonElement> { ["source"] = JsonSerializer.SerializeToElement(source) };
+        if (page is not null) meta["page"] = JsonSerializer.SerializeToElement(page.Value);
+        return new ChunkRecord("id", text, meta);
+    }
+
+    private static readonly KnowledgeBaseProfile Profile = new(
+        "Insurance documents: an auto policy and a home policy.",
+        ["deductible", "premium"], ["What is the home deductible?"], ["auto.docx", "home.docx"], DateTimeOffset.UnixEpoch);
+
+    private static RagService Create(
+        FakeRetriever retriever, FakeChat chat, int maxHistory = 6, int maxLength = 2000,
+        KnowledgeBaseProfile? profile = null, string customInstructions = "") =>
+        new(retriever, chat, new FakeProfiles(profile),
+            MsOptions.Create(new RagOptions
+            {
+                MaxHistoryMessages = maxHistory, MaxHistoryMessageLength = maxLength, CustomInstructions = customInstructions
+            }),
             NullLogger<RagService>.Instance);
 
     // ─── Prompt ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void BuildSystemPrompt_StuffsContextAndQuestion()
+    public void BuildSystemPrompt_StuffsLabelledContextAndQuestion()
     {
-        var prompt = RagService.BuildSystemPrompt("What is covered?", [Chunk("Part A"), Chunk("Part B")]);
+        var prompt = RagService.BuildSystemPrompt("What is covered?",
+            [SourcedChunk("Part A", "home.docx"), SourcedChunk("Part B", "faq.pdf", page: 2)]);
 
-        Assert.Contains("Part A\n\nPart B", prompt);
+        Assert.Contains("[home.docx]\nPart A\n\n[faq.pdf, page 2]\nPart B", prompt);
         Assert.Contains("Question: What is covered?", prompt);
-        Assert.DoesNotContain("{context}", prompt);
-        Assert.DoesNotContain("{input}", prompt);
+        foreach (var placeholder in new[] { "{context}", "{input}", "{about}", "{custom}" })
+            Assert.DoesNotContain(placeholder, prompt);
+    }
+
+    [Fact]
+    public void BuildSystemPrompt_WithoutProfileOrInstructions_HasNoAboutOrExtraSections()
+    {
+        var prompt = RagService.BuildSystemPrompt("q", [Chunk("x")]);
+
+        Assert.DoesNotContain("About this knowledge base", prompt);
+        Assert.DoesNotContain("Additional instructions", prompt);
+        Assert.Contains("[unknown source]\nx", prompt);
+    }
+
+    [Fact]
+    public void BuildSystemPrompt_IncludesProfileAndCustomInstructions()
+    {
+        var prompt = RagService.BuildSystemPrompt("q", [Chunk("x")], Profile, "Always quote amounts exactly.");
+
+        Assert.Contains("About this knowledge base: Insurance documents: an auto policy and a home policy.", prompt);
+        Assert.Contains("Important terms: deductible, premium", prompt);
+        Assert.Contains("Additional instructions:\nAlways quote amounts exactly.", prompt);
+    }
+
+    [Fact]
+    public async Task AskAsync_UsesStoredProfileAndCustomInstructions()
+    {
+        var chat = new FakeChat();
+
+        await Create(new FakeRetriever([SourcedChunk("Home deductible: $1,000", "home.docx")]), chat,
+            profile: Profile, customInstructions: "Be brief.").AskAsync("deductible?", [], 3, CancellationToken.None);
+
+        var prompt = Assert.Single(chat.Calls).SystemPrompt;
+        Assert.Contains("About this knowledge base", prompt);
+        Assert.Contains("Be brief.", prompt);
+        Assert.Contains("[home.docx]\nHome deductible: $1,000", prompt);
     }
 
     // ─── Without history: unchanged behaviour, no extra model call ───────────
@@ -56,7 +107,7 @@ public class RagServiceTests
     {
         var chat = new FakeChatReturning("  ");
 
-        var result = await new RagService(new FakeRetriever([]), chat,
+        var result = await new RagService(new FakeRetriever([]), chat, new FakeProfiles(null),
             MsOptions.Create(new RagOptions()), NullLogger<RagService>.Instance).AskAsync("q", [], 3, CancellationToken.None);
 
         Assert.Equal("No answer generated.", result.Answer);
@@ -172,6 +223,13 @@ public class RagServiceTests
             LastQuery = query;
             return Task.FromResult(docs);
         }
+    }
+
+    private sealed class FakeProfiles(KnowledgeBaseProfile? profile) : IProfileService
+    {
+        public Task<KnowledgeBaseProfile?> GetAsync(CancellationToken ct) => Task.FromResult(profile);
+        public Task<KnowledgeBaseProfile?> RegenerateAsync(CancellationToken ct) => Task.FromResult(profile);
+        public void Invalidate() { }
     }
 
     private sealed class FakeChatReturning(string reply) : IChatService

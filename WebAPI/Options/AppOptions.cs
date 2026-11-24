@@ -81,4 +81,37 @@ public sealed class RagOptions
 
     /// <summary>Earlier messages longer than this are shortened before being sent to the model.</summary>
     public int MaxHistoryMessageLength { get; set; } = 2000;
+
+    /// <summary>
+    /// Optional extra rules added to the answer prompt, on top of the generated knowledge-base profile
+    /// (e.g. "Always mention the policy number."). Empty = none.
+    /// </summary>
+    public string CustomInstructions { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Public read-only demo. Off by default; turn on per deployment with Demo__Enabled=true.
+/// When on: uploads/changes/deletes are blocked, questions are rate-limited, and answers use a cheaper model.
+/// </summary>
+public sealed class DemoOptions
+{
+    public const string Section = "Demo";
+
+    public bool Enabled { get; set; }
+
+    /// <summary>Per visitor (IP address). 0 = no limit at this level.</summary>
+    public int QueriesPerMinutePerVisitor { get; set; } = 10;
+
+    /// <summary>Per visitor (IP address), rolling 24-hour window. 0 = no limit at this level.</summary>
+    public int QueriesPerDayPerVisitor { get; set; } = 50;
+
+    /// <summary>All visitors together, rolling 24-hour window: the cost circuit breaker. 0 = no limit.</summary>
+    public int QueriesPerDayTotal { get; set; } = 500;
+
+    /// <summary>Model used for answers in demo mode (instead of OpenAI:ChatModel).</summary>
+    public string AnswerModel { get; set; } = "gpt-4o-mini";
+
+    public int MaxQuestionLength { get; set; } = 500;
+    public int MaxOutputTokens { get; set; } = 600;
+    public int MaxK { get; set; } = 8;
 }

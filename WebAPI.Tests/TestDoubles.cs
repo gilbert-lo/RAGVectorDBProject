@@ -20,7 +20,8 @@ public sealed class FakeEmbeddings : IEmbeddingService
 
 /// <summary>
 /// Fake chat model. Answer calls echo the question; Fast (rewrite) calls return <see cref="RewriteReply"/>
-/// applied to the follow-up, or the follow-up unchanged. Every call is recorded.
+/// applied to the follow-up, or the follow-up unchanged; FastLong (profile) calls return <see cref="ProfileReply"/>
+/// or a small valid profile JSON. Every call is recorded.
 /// </summary>
 public sealed class FakeChat : IChatService
 {
@@ -29,11 +30,18 @@ public sealed class FakeChat : IChatService
     public List<Call> Calls { get; } = [];
     public Func<string, string>? RewriteReply { get; set; }
     public Exception? RewriteFailure { get; set; }
+    public Func<string, string>? ProfileReply { get; set; }
+
+    public const string DefaultProfileJson =
+        """{"description":"Test documents about coverage and deductibles.","keyTerms":["deductible","coverage"],"suggestedQuestions":["What is the deductible?","What does the policy cover?"]}""";
 
     public Task<string> CompleteAsync(
         string systemPrompt, IReadOnlyList<ChatTurn> history, string userMessage, ChatModelKind model, CancellationToken ct)
     {
         lock (Calls) Calls.Add(new Call(systemPrompt, history, userMessage, model));
+
+        if (model == ChatModelKind.FastLong)
+            return Task.FromResult(ProfileReply?.Invoke(userMessage) ?? DefaultProfileJson);
 
         if (model == ChatModelKind.Fast)
         {
@@ -55,6 +63,10 @@ public sealed class InMemoryChroma : IChromaClient
     public List<ChromaRecord> Records { get; } = [];
     public List<string> Log { get; } = [];
 
+    /// <summary>Collection-level metadata (where the app stores the profile).</summary>
+    public Dictionary<string, object> CollectionMetadata { get; } = [];
+    public int GetCollectionCalls;
+
     private string CollectionId => $"col-{_generation}";
 
     public InMemoryChroma WithExisting(params (string Source, string Text)[] records)
@@ -66,8 +78,14 @@ public sealed class InMemoryChroma : IChromaClient
         return this;
     }
 
-    public Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct) =>
-        Task.FromResult(Exists ? new ChromaCollection(CollectionId, "knowledge-base") : null);
+    private ChromaCollection Snapshot() => new(CollectionId, "knowledge-base",
+        CollectionMetadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
+
+    public Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct)
+    {
+        Interlocked.Increment(ref GetCollectionCalls);
+        lock (_gate) return Task.FromResult(Exists ? Snapshot() : null);
+    }
 
     public Task<ChromaCollection> GetOrCreateCollectionAsync(CancellationToken ct)
     {
@@ -75,7 +93,7 @@ public sealed class InMemoryChroma : IChromaClient
         {
             if (!Exists) Log.Add("create");
             Exists = true;
-            return Task.FromResult(new ChromaCollection(CollectionId, "knowledge-base"));
+            return Task.FromResult(Snapshot());
         }
     }
 
@@ -87,9 +105,37 @@ public sealed class InMemoryChroma : IChromaClient
             var existed = Exists;
             Exists = false;
             Records.Clear();
+            CollectionMetadata.Clear();
             _generation++;
             return Task.FromResult(existed);
         }
+    }
+
+    public Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct)
+    {
+        lock (_gate)
+            return Task.FromResult<IReadOnlyList<ChunkRecord>>(Records
+                .Where(r => Equals(r.Metadata.GetValueOrDefault("source"), source))
+                .Take(limit).Select(ToChunk).ToList());
+    }
+
+    /// <summary>Chroma Cloud's quota: each metadata value at most 256 bytes. Enforced so tests catch oversized values.</summary>
+    public const int MaxMetadataValueBytes = 256;
+
+    public Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct)
+    {
+        var tooBig = metadata.FirstOrDefault(kv => kv.Value is string s && System.Text.Encoding.UTF8.GetByteCount(s) > MaxMetadataValueBytes);
+        if (tooBig.Key is not null)
+            throw new WebAPI.Errors.ChromaException(
+                $"Chroma update collection failed (422): Quota exceeded: 'Size of metadata dictionary value (bytes)' for key {tooBig.Key}", 422);
+
+        lock (_gate)
+        {
+            Log.Add("update-metadata");
+            CollectionMetadata.Clear();
+            foreach (var (k, v) in metadata) CollectionMetadata[k] = v;
+        }
+        return Task.CompletedTask;
     }
 
     public Task<int> CountAsync(string collectionId, CancellationToken ct) => Task.FromResult(Records.Count);

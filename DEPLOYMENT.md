@@ -104,6 +104,36 @@ Building with `docker build` first, as above, avoids it.
 
 ---
 
+## Public demo
+
+A public demo should be read-only and cost-capped. Configure it entirely with settings; no code changes:
+
+1. **Prepare the documents locally**, in their own collection, so everyday work never changes the demo:
+   ```powershell
+   cd WebAPI
+   dotnet user-secrets set "Chroma:CollectionName" "demo-kb"
+   dotnet run      # then Rebuild Collection with the demo documents (the profile is generated automatically)
+   dotnet user-secrets remove "Chroma:CollectionName"
+   ```
+2. **On the public host**, set:
+   ```
+   Demo__Enabled          = true
+   Chroma__CollectionName = demo-kb
+   OpenAI__ApiKey         = <key from a separate OpenAI project with a monthly budget limit>
+   ```
+   Optional limits (defaults shown): `Demo__QueriesPerMinutePerVisitor=10`, `Demo__QueriesPerDayPerVisitor=50`,
+   `Demo__QueriesPerDayTotal=500`, `Demo__AnswerModel=gpt-4o-mini`.
+3. **Behind a reverse proxy or on Azure App Service (Linux)**, also set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`
+   so per-visitor limits see real client IPs (the Docker image already sets it).
+
+To update the demo content safely, load the new documents into another collection (e.g. `demo-kb-v2`),
+test it locally, then switch `Chroma__CollectionName` on the host and restart.
+
+The OpenAI budget limit is the final safety net: per-visitor limits can be dodged with many IPs,
+but the daily cap and the budget limit bound the cost.
+
+---
+
 ## Local development
 ```powershell
 cd WebAPI; dotnet run          # API on http://localhost:5080 (secrets from user-secrets)

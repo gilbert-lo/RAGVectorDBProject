@@ -2,6 +2,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePipelineStore } from '@/stores/usePipelineStore'
+import { useVectorDatabase } from '@/composables/useVectorDatabase'
+import { useRagChain } from '@/composables/useRagChain'
+import { api } from '@/services/apiClient'
 
 const router   = useRouter()
 const route    = useRoute()
@@ -19,10 +22,34 @@ const recheck = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (route.query.reason === 'stage-incomplete') bannerReason.value = 'You must complete the previous pipeline stages before proceeding.'
-  recheck()
+  if (route.query.reason === 'demo') bannerReason.value = 'This is a read-only demo: uploading and changing documents is turned off.'
+  await recheck()
+  // In the demo, show what the knowledge base contains straight away
+  if (pipeline.isDemo && !pipeline.profile && pipeline.health?.chroma?.collectionExists) {
+    try { pipeline.setProfile((await api.getCollection()).profile) } catch { /* the Start button reports errors */ }
+  }
 })
+
+// ─── Demo: one click from the dashboard to the Query page ────────────────────
+const { loadExistingDb, error: dbError } = useVectorDatabase()
+const { buildChain, error: chainError }  = useRagChain()
+const isStarting = ref(false)
+const startError = computed(() => dbError.value || chainError.value)
+
+const startDemo = async () => {
+  isStarting.value = true
+  try {
+    if (!pipeline.hasRagChain) {
+      await loadExistingDb()
+      if (pipeline.isDbReady) await buildChain()
+    }
+    if (pipeline.hasRagChain) router.push({ name: 'query' })
+  } finally {
+    isStarting.value = false
+  }
+}
 
 // ─── Server status rows (OpenAI / Chroma keys are configured on the server) ──
 const chromaLabels = {
@@ -127,6 +154,51 @@ const skipToExistingDb = () => {
       <span>{{ bannerReason }}</span>
     </div>
 
+    <!-- ── Demo mode: a simple "just ask" entry point ─────────────────── -->
+    <template v-if="pipeline.isDemo">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Document Q&amp;A Demo</h1>
+        <p class="text-gray-500 mt-1">
+          Ask questions in plain language about a set of sample documents. Answers come only from
+          the documents and cite their sources. Follow-up questions understand the conversation.
+        </p>
+      </div>
+
+      <div class="card space-y-4">
+        <div v-if="pipeline.profile">
+          <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">About this knowledge base</p>
+          <p class="text-sm text-gray-700">{{ pipeline.profile.description }}</p>
+          <div v-if="pipeline.profile.documents?.length" class="flex flex-wrap gap-1.5 mt-3">
+            <span
+              v-for="doc in pipeline.profile.documents"
+              :key="doc"
+              class="text-xs font-mono bg-gray-100 text-gray-600 rounded px-2 py-0.5"
+            >📄 {{ doc }}</span>
+          </div>
+        </div>
+
+        <div v-if="pipeline.healthStatus === 'down' || pipeline.healthStatus === 'degraded'" class="alert-error text-sm">
+          <span>⚠️</span>
+          <p>The demo is temporarily unavailable. Please try again later.</p>
+        </div>
+        <div v-if="startError" class="alert-error text-sm"><span>❌</span><p>{{ startError }}</p></div>
+
+        <button
+          @click="startDemo"
+          :disabled="isStarting || pipeline.healthStatus !== 'ok'"
+          class="btn-primary w-full"
+        >
+          {{ isStarting ? 'Starting…' : '💬 Start asking questions →' }}
+        </button>
+
+        <p class="text-xs text-gray-400 text-center">
+          Read-only demo · up to {{ pipeline.demoInfo?.queriesPerDayPerVisitor }} questions per day ·
+          uploading documents is turned off
+        </p>
+      </div>
+    </template>
+
+    <template v-else>
     <!-- Header -->
     <div>
       <h1 class="text-2xl font-bold text-gray-900">RAG Pipeline</h1>
@@ -268,6 +340,7 @@ const skipToExistingDb = () => {
         🔄 Reset Pipeline
       </button>
     </div>
+    </template>
 
   </div>
 </template>

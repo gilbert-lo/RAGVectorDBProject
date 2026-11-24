@@ -46,7 +46,12 @@ const pageTitle = computed(() => {
 
         <div class="flex items-center gap-4 text-sm text-gray-500">
           <!-- Stage indicator -->
-          <span v-if="pipeline.pipelineStage > 0" class="hidden sm:flex items-center gap-1.5">
+          <span
+            v-if="pipeline.isDemo"
+            class="text-xs font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 rounded px-2 py-0.5"
+            title="Read-only demo with limited questions per day"
+          >Demo</span>
+          <span v-else-if="pipeline.pipelineStage > 0" class="hidden sm:flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-green-400"></span>
             Stage {{ pipeline.pipelineStage }} / 5
           </span>
@@ -71,7 +76,7 @@ const pageTitle = computed(() => {
     </header>
 
     <!-- ── Pipeline progress stepper ─────────────────────────────────── -->
-    <PipelineProgress />
+    <PipelineProgress v-if="!pipeline.isDemo" />
 
     <!-- ── Main content ───────────────────────────────────────────────── -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">

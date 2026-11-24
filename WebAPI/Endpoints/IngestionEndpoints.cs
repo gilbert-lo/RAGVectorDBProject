@@ -2,9 +2,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using WebAPI.Chroma;
+using WebAPI.Demo;
 using WebAPI.Errors;
 using WebAPI.Ingestion;
 using WebAPI.Options;
+using WebAPI.Services;
 
 namespace WebAPI.Endpoints;
 
@@ -22,14 +24,19 @@ public static class IngestionEndpoints
 {
     private const int PreviewCount = 5;
 
+    /// <summary>
+    /// Everything here uploads, changes or deletes data, so every endpoint gets <see cref="DemoReadOnlyFilter"/>:
+    /// in demo mode they all return 403.
+    /// </summary>
     public static RouteGroupBuilder MapIngestionEndpoints(this RouteGroupBuilder api)
     {
-        api.MapPost("/documents", UploadAsync);
-        api.MapPost("/sessions/{sessionId}/chunks/preview", PreviewChunks);
-        api.MapPost("/sessions/{sessionId}/chunks", CreateChunks);
-        api.MapPost("/collection/ingest", IngestAsync);
-        api.MapDelete("/collection/sources", DeleteSourceAsync);
-        api.MapDelete("/collection", DeleteCollectionAsync);
+        api.MapPost("/documents", UploadAsync).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapPost("/sessions/{sessionId}/chunks/preview", PreviewChunks).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapPost("/sessions/{sessionId}/chunks", CreateChunks).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapPost("/collection/ingest", IngestAsync).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapPost("/collection/profile", RegenerateProfileAsync).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapDelete("/collection/sources", DeleteSourceAsync).AddEndpointFilter<DemoReadOnlyFilter>();
+        api.MapDelete("/collection", DeleteCollectionAsync).AddEndpointFilter<DemoReadOnlyFilter>();
         return api;
     }
 
@@ -109,14 +116,15 @@ public static class IngestionEndpoints
     // ─── Stage 3: embed + store, streamed as Server-Sent Events ──────────────
 
     /// <summary>
-    /// Embeds the session's chunks into Chroma. Validation errors are normal ProblemDetails responses;
-    /// once streaming starts, the response is <c>text/event-stream</c> with events:
-    /// <c>progress</c> {current,total}, then <c>done</c> {added,replaced,count} or <c>error</c> {status,title,message}.
+    /// Embeds the session's chunks into Chroma, then regenerates the knowledge-base profile.
+    /// Validation errors are normal ProblemDetails responses; once streaming starts, the response is
+    /// <c>text/event-stream</c> with events: <c>progress</c> {current,total}, <c>status</c> {message},
+    /// then <c>done</c> {added,replaced,count,profile,profileWarning} or <c>error</c> {status,title,message}.
     /// </summary>
     internal static async Task IngestAsync(
         HttpContext http, IngestRequest request, ISessionStore sessions, IIngestionService ingestion,
-        CollectionWriteLock writeLock, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chroma,
-        ILogger<IngestRequest> logger)
+        IProfileService profiles, CollectionWriteLock writeLock, IOptions<OpenAIOptions> openAi,
+        IOptions<ChromaOptions> chroma, ILogger<IngestRequest> logger)
     {
         var mode = request.Mode?.ToLowerInvariant() switch
         {
@@ -145,7 +153,12 @@ public static class IngestionEndpoints
         try
         {
             var result = await ingestion.IngestAsync(chunks, mode, p => WriteEventAsync(http.Response, "progress", p, ct), ct);
-            await WriteEventAsync(http.Response, "done", result, ct);
+
+            await WriteEventAsync(http.Response, "status", new { message = "Generating knowledge base profile…" }, ct);
+            var (profile, profileWarning) = await TryRegenerateProfileAsync(profiles, logger, ct);
+
+            await WriteEventAsync(http.Response, "done",
+                new { result.Added, result.Replaced, result.Count, profile, profileWarning }, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -175,10 +188,10 @@ public static class IngestionEndpoints
 
     // ─── Collection management ───────────────────────────────────────────────
 
-    /// <summary>DELETE /api/collection/sources?source=file.pdf — remove one document's vectors.</summary>
+    /// <summary>DELETE /api/collection/sources?source=file.pdf — remove one document's vectors, then refresh the profile.</summary>
     internal static async Task<IResult> DeleteSourceAsync(
-        string? source, IChromaClient chroma, CollectionWriteLock writeLock, IOptions<ChromaOptions> chromaOpts,
-        CancellationToken ct)
+        string? source, IChromaClient chroma, IProfileService profiles, CollectionWriteLock writeLock,
+        IOptions<ChromaOptions> chromaOpts, ILogger<IngestRequest> logger, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(source)) throw new InvalidRequestException("A source file name is required.");
 
@@ -187,16 +200,55 @@ public static class IngestionEndpoints
                          ?? throw new CollectionNotFoundException(chromaOpts.Value.CollectionName);
         await chroma.DeleteBySourceAsync(collection.Id, source, ct);
         var count = await chroma.CountAsync(collection.Id, ct);
-        return Results.Ok(new { deleted = source, count });
+        var (profile, profileWarning) = await TryRegenerateProfileAsync(profiles, logger, ct);
+        return Results.Ok(new { deleted = source, count, profile, profileWarning });
     }
 
-    /// <summary>DELETE /api/collection — remove the whole collection.</summary>
+    /// <summary>DELETE /api/collection — remove the whole collection (and with it, its profile).</summary>
     internal static async Task<IResult> DeleteCollectionAsync(
-        IChromaClient chroma, CollectionWriteLock writeLock, CancellationToken ct)
+        IChromaClient chroma, IProfileService profiles, CollectionWriteLock writeLock, CancellationToken ct)
     {
         using var writeSlot = writeLock.Acquire();
         await chroma.DeleteCollectionAsync(ct);
+        profiles.Invalidate();
         return Results.NoContent();
+    }
+
+    /// <summary>POST /api/collection/profile — regenerate the profile on demand (e.g. for a collection built before profiles existed).</summary>
+    internal static async Task<IResult> RegenerateProfileAsync(
+        IProfileService profiles, CollectionWriteLock writeLock, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
+    {
+        using var writeSlot = writeLock.Acquire();
+        try
+        {
+            var profile = await profiles.RegenerateAsync(ct)
+                          ?? throw new CollectionNotFoundException(chromaOpts.Value.CollectionName);
+            return Results.Ok(profile);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // The model's reply couldn't be used — report it like an upstream failure
+            throw new ChromaException($"The profile could not be generated: {ex.Message} Please try again.");
+        }
+    }
+
+    /// <summary>
+    /// Regenerates the profile but never fails the surrounding operation: documents were already
+    /// changed successfully, and a missing profile only means generic suggestions.
+    /// </summary>
+    private static async Task<(KnowledgeBaseProfile? Profile, string? Warning)> TryRegenerateProfileAsync(
+        IProfileService profiles, ILogger logger, CancellationToken ct)
+    {
+        try
+        {
+            return (await profiles.RegenerateAsync(ct), null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Knowledge-base profile generation failed");
+            return (null, "The documents were saved, but the knowledge base profile could not be generated. " +
+                          "You can regenerate it later.");
+        }
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

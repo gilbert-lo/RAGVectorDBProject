@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useVectorDatabase } from '@/composables/useVectorDatabase'
 import { useRagChain } from '@/composables/useRagChain'
 import { usePipelineStore } from '@/stores/usePipelineStore'
+import ProfileCard from '@/components/ProfileCard.vue'
 
 const router   = useRouter()
 const pipeline = usePipelineStore()
@@ -25,7 +26,11 @@ const {
   connectionMessage,
   collectionName,
   chromaUrl,
-  listSources
+  listSources,
+  regenerateProfile,
+  isProfiling,
+  statusMessage,
+  profileWarning
 } = useVectorDatabase()
 
 const {
@@ -276,6 +281,14 @@ const connLabel = {
         <p v-else class="text-sm text-gray-400 italic">No documents in collection.</p>
       </div>
 
+      <!-- What the knowledge base is about (regenerated automatically after adding/removing documents) -->
+      <ProfileCard
+        v-if="sources.length > 0"
+        :profile="pipeline.profile"
+        :is-generating="isProfiling || pipeline.profileGenerating"
+        @regenerate="regenerateProfile"
+      />
+
       <!-- Pending additions -->
       <div v-if="pendingAddNames.length > 0">
         <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Pending Addition</p>
@@ -341,14 +354,19 @@ const connLabel = {
     <!-- ── Embedding / processing progress ───────────────────────────── -->
     <div v-if="isEmbedding" class="card space-y-3">
       <div class="flex justify-between text-sm text-gray-600">
-        <span>🔄 Embedding chunks…</span>
+        <span>{{ statusMessage ? '🧭 ' + statusMessage : '🔄 Embedding chunks…' }}</span>
         <span class="font-mono font-bold">{{ progress }}%</span>
       </div>
       <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
         <div class="bg-primary-500 h-3 rounded-full transition-all duration-300" :style="{ width: `${progress}%` }" />
       </div>
-      <p class="text-xs text-gray-400 text-center">Chunk {{ currentChunk }} of {{ totalChunks }}</p>
+      <p class="text-xs text-gray-400 text-center">
+        {{ statusMessage ? 'All chunks embedded · summarising the documents' : `Chunk ${currentChunk} of ${totalChunks}` }}
+      </p>
     </div>
+
+    <!-- Documents were saved, but the profile couldn't be generated -->
+    <div v-if="profileWarning" class="alert-info text-sm"><span>ℹ️</span><p>{{ profileWarning }}</p></div>
 
     <!-- ── Chain building ─────────────────────────────────────────────── -->
     <div v-if="isBuilding" class="card flex items-center gap-3">
@@ -401,6 +419,13 @@ const connLabel = {
           <router-link to="/" class="underline hover:text-gray-600">Dashboard</router-link>.
         </p>
       </div>
+
+      <ProfileCard
+        v-if="sources.length > 0"
+        :profile="pipeline.profile"
+        :is-generating="isProfiling || pipeline.profileGenerating"
+        @regenerate="regenerateProfile"
+      />
 
       <div class="flex justify-between items-center pt-2 border-t border-gray-100">
         <div v-if="!pipeline.hasRagChain && !isBuilding">

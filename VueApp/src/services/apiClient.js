@@ -138,18 +138,21 @@ export const api = {
   // ─── Stage 3: embed + collection management ─────────────────────────────
 
   /**
-   * Embed the session's chunks into the collection, reporting progress.
+   * Embed the session's chunks into the collection, reporting progress, then regenerate the profile.
    * @param {string} sessionId
    * @param {'replace'|'append'} mode - replace = rebuild collection; append = add/replace per file
    * @param {(p: { current: number, total: number }) => void} onProgress
-   * @returns {Promise<{ added: string[], replaced: string[], count: number }>}
+   * @param {(message: string) => void} [onStatus] - e.g. "Generating knowledge base profile…"
+   * @returns {Promise<{ added: string[], replaced: string[], count: number,
+   *   profile: KnowledgeBaseProfile|null, profileWarning: string|null }>}
    */
-  ingest: async (sessionId, mode, onProgress) => {
+  ingest: async (sessionId, mode, onProgress, onStatus) => {
     let result = null
     let failure = null
 
     await streamEvents('/collection/ingest', { sessionId, mode }, (name, data) => {
       if (name === 'progress') onProgress?.(data)
+      else if (name === 'status') onStatus?.(data.message)
       else if (name === 'done') result = data
       else if (name === 'error') failure = new ApiError(data.message, data.status, data)
     })
@@ -159,10 +162,21 @@ export const api = {
     return result
   },
 
-  /** @returns {Promise<{ name: string, exists: boolean, count: number, sources: string[] }>} */
+  /**
+   * @typedef {{ description: string, keyTerms: string[], suggestedQuestions: string[],
+   *             documents: string[], generatedAt: string }} KnowledgeBaseProfile
+   * @returns {Promise<{ name: string, exists: boolean, count: number, sources: string[],
+   *   profile: KnowledgeBaseProfile|null }>}
+   */
   getCollection: () => request('GET', '/collection'),
 
-  /** Remove one document's vectors. @returns {Promise<{ deleted: string, count: number }>} */
+  /** Regenerate the knowledge-base profile from the current documents. @returns {Promise<KnowledgeBaseProfile>} */
+  regenerateProfile: () => request('POST', '/collection/profile'),
+
+  /**
+   * Remove one document's vectors (the profile is regenerated for what's left).
+   * @returns {Promise<{ deleted: string, count: number, profile: KnowledgeBaseProfile|null, profileWarning: string|null }>}
+   */
   deleteSource: (source) => request('DELETE', `/collection/sources?source=${encodeURIComponent(source)}`),
 
   /** Remove the whole collection. */

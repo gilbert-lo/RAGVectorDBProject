@@ -35,6 +35,12 @@ public interface IChromaClient
 
     /// <summary>Deletes every record whose <c>metadata.source</c> equals <paramref name="source"/>.</summary>
     Task DeleteBySourceAsync(string collectionId, string source, CancellationToken ct);
+
+    /// <summary>Up to <paramref name="limit"/> chunks of one source document (used to sample documents for the profile).</summary>
+    Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct);
+
+    /// <summary>Sets the collection's metadata (flat scalar values).</summary>
+    Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct);
 }
 
 /// <summary>
@@ -153,6 +159,34 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
         };
         using var res = await SendAsync(() => http.PostAsJsonAsync($"{CollectionPath(collectionId)}/delete", body, ct));
         await EnsureSuccessAsync(res, "delete", ct);
+    }
+
+    public async Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct)
+    {
+        var data = await GetAsync(collectionId, new ChromaGetRequest
+        {
+            Where = new Dictionary<string, object>
+            {
+                ["source"] = new Dictionary<string, object> { ["$eq"] = source }
+            },
+            Limit = limit,
+            Include = ["documents", "metadatas"]
+        }, ct);
+
+        var ids = data.Ids ?? [];
+        return ids.Select((id, i) => new ChunkRecord(
+                id,
+                data.Documents?.ElementAtOrDefault(i) ?? string.Empty,
+                data.Metadatas?.ElementAtOrDefault(i) ?? EmptyMetadata))
+            .ToList();
+    }
+
+    public async Task UpdateCollectionMetadataAsync(
+        string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct)
+    {
+        var body = new ChromaUpdateCollectionRequest { NewMetadata = metadata };
+        using var res = await SendAsync(() => http.PutAsJsonAsync(CollectionPath(collectionId), body, ct));
+        await EnsureSuccessAsync(res, "update collection", ct);
     }
 
     public async Task<IReadOnlyList<string>> ListSourcesAsync(string collectionId, CancellationToken ct)

@@ -56,10 +56,24 @@ export const usePipelineStore = defineStore('pipeline', () => {
   /** True while the user is adding documents to an existing collection */
   const addToExistingMode = ref(false)
 
+  /**
+   * Generated description / key terms / suggested questions for the current collection.
+   * @type {import('vue').Ref<import('@/services/apiClient').KnowledgeBaseProfile|null>}
+   */
+  const profile = ref(null)
+
+  /** True while the profile is being generated automatically in the background */
+  const profileGenerating = ref(false)
+
 
   // ─── Computed ─────────────────────────────────────────────────────────────
 
   const isBackendReady   = computed(() => healthStatus.value === 'ok')
+
+  /** Public read-only demo: uploads/changes are disabled server-side, questions are rate-limited */
+  const isDemo   = computed(() => health.value?.demo?.enabled === true)
+  /** { enabled, maxQuestionLength, maxK, queriesPerDayPerVisitor } from /api/health */
+  const demoInfo = computed(() => health.value?.demo ?? null)
   const hasDocuments     = computed(() => documents.value.length > 0)
   const hasChunks        = computed(() => chunks.value.length > 0)
   const hasVectorDb      = computed(() => vectorDb.value !== null)
@@ -167,6 +181,12 @@ export const usePipelineStore = defineStore('pipeline', () => {
     vectorDb.value  = null
     ragChain.value  = null
     isDbReady.value = false
+    profile.value   = null
+  }
+
+  /** @param {import('@/services/apiClient').KnowledgeBaseProfile|null} p */
+  function setProfile(p) {
+    profile.value = p ?? null
   }
 
   /**
@@ -224,8 +244,12 @@ export const usePipelineStore = defineStore('pipeline', () => {
     pipelineStage,
     isDbReady,
     addToExistingMode,
+    profile,
+    profileGenerating,
     // Computed
     isBackendReady,
+    isDemo,
+    demoInfo,
     hasDocuments,
     hasChunks,
     hasVectorDb,
@@ -238,6 +262,7 @@ export const usePipelineStore = defineStore('pipeline', () => {
     setChunks,
     setVectorDb,
     clearVectorDb,
+    setProfile,
     setRagChain,
     advanceToQuery,
     advanceStage,

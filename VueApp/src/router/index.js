@@ -40,16 +40,29 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 })
 
+/** Pages that upload or change documents — not available in the read-only demo */
+const WRITE_ROUTES = new Set(['load-documents', 'chunk', 'embed'])
+
 /**
  * Navigation guard:
+ *  - Demo mode (from /api/health): pages that upload/change documents redirect home.
+ *    The API blocks those actions too; this just keeps the UI consistent.
  *  - Redirect to home if the required pipeline stage hasn't been reached.
  *    (API keys live on the server, so there is no key check here.)
  *  - Exception: /embed has a "load existing DB" path that skips stages 1–3,
  *    so we allow navigating to /embed without requiresStage if skipToDb query param is set.
  */
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   // Pinia store must be accessed inside the guard (not at module level)
   const store = usePipelineStore()
+
+  // On the first navigation the health check may not have run yet
+  if (store.healthStatus === 'unknown') await store.refreshHealth()
+
+  if (store.isDemo && WRITE_ROUTES.has(to.name)) {
+    console.log(`🔒 [Router] "${String(to.name)}" is not available in the demo`)
+    return next({ name: 'home', query: { reason: 'demo' } })
+  }
 
   if (to.meta.requiresStage !== undefined) {
     const required = to.meta.requiresStage

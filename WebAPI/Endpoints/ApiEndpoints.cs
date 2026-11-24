@@ -18,11 +18,15 @@ public sealed record ContextDocument(string PageContent, IReadOnlyDictionary<str
 /// <param name="StandaloneQuestion">The question used for search: the follow-up rewritten with the conversation, or the original.</param>
 public sealed record QueryResponse(string Answer, string StandaloneQuestion, IReadOnlyList<ContextDocument> Context);
 
-public sealed record CollectionInfo(string Name, bool Exists, int Count, IReadOnlyList<string> Sources);
+/// <param name="Profile">Generated description, key terms and suggested questions; null until generated.</param>
+public sealed record CollectionInfo(string Name, bool Exists, int Count, IReadOnlyList<string> Sources, KnowledgeBaseProfile? Profile);
 
-public sealed record HealthResponse(string Status, OpenAIHealth OpenAi, ChromaHealth Chroma);
+public sealed record HealthResponse(string Status, OpenAIHealth OpenAi, ChromaHealth Chroma, DemoHealth Demo);
 public sealed record OpenAIHealth(bool Configured);
 public sealed record ChromaHealth(bool Configured, string Status, string Database, string Collection, bool CollectionExists, string? Message);
+
+/// <summary>Lets the frontend adapt (read-only UI, limits) without a separate build.</summary>
+public sealed record DemoHealth(bool Enabled, int MaxQuestionLength, int MaxK, int QueriesPerDayPerVisitor);
 
 public static class ApiEndpoints
 {
@@ -46,7 +50,8 @@ public static class ApiEndpoints
     /// Only booleans and status strings — never the keys.
     /// </summary>
     internal static async Task<HealthResponse> GetHealthAsync(
-        IChromaClient chroma, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
+        IChromaClient chroma, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chromaOpts,
+        IOptions<RagOptions> ragOpts, IOptions<DemoOptions> demoOpts, CancellationToken ct)
     {
         var c = chromaOpts.Value;
         ChromaHealth chromaHealth;
@@ -72,34 +77,46 @@ public static class ApiEndpoints
         }
 
         var ok = openAi.Value.IsConfigured && chromaHealth.Status == "connected";
-        return new HealthResponse(ok ? "ok" : "degraded", new OpenAIHealth(openAi.Value.IsConfigured), chromaHealth);
+        var (maxQuestion, maxK) = QueryLimits(ragOpts.Value, demoOpts.Value);
+        var demo = demoOpts.Value;
+        return new HealthResponse(ok ? "ok" : "degraded", new OpenAIHealth(openAi.Value.IsConfigured), chromaHealth,
+            new DemoHealth(demo.Enabled, maxQuestion, maxK, demo.Enabled ? demo.QueriesPerDayPerVisitor : 0));
     }
+
+    /// <summary>Question length and k limits; demo mode tightens them.</summary>
+    internal static (int MaxQuestionLength, int MaxK) QueryLimits(RagOptions rag, DemoOptions demo) =>
+        demo.Enabled
+            ? (Math.Min(rag.MaxQuestionLength, demo.MaxQuestionLength), Math.Min(rag.MaxK, demo.MaxK))
+            : (rag.MaxQuestionLength, rag.MaxK);
 
     internal static async Task<CollectionInfo> GetCollectionAsync(
         IChromaClient chroma, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
     {
         var name = chromaOpts.Value.CollectionName;
         var collection = await chroma.GetCollectionAsync(ct);
-        if (collection is null) return new CollectionInfo(name, false, 0, []);
+        if (collection is null) return new CollectionInfo(name, false, 0, [], null);
 
         var countTask = chroma.CountAsync(collection.Id, ct);
         var sources = await chroma.ListSourcesAsync(collection.Id, ct);
-        return new CollectionInfo(name, true, await countTask, sources);
+        // The stored profile doesn't include the document list (metadata size limits); it's the collection's sources
+        var profile = ProfileService.FromCollection(collection) is { } p ? p with { Documents = sources } : null;
+        return new CollectionInfo(name, true, await countTask, sources, profile);
     }
 
     internal static async Task<IResult> QueryAsync(
-        QueryRequest request, IRagService rag, IOptions<RagOptions> ragOpts, CancellationToken ct)
+        QueryRequest request, IRagService rag, IOptions<RagOptions> ragOpts, IOptions<DemoOptions> demoOpts, CancellationToken ct)
     {
         var o = ragOpts.Value;
+        var (maxQuestion, maxK) = QueryLimits(o, demoOpts.Value);
         var question = request.Question?.Trim() ?? string.Empty;
 
         if (question.Length == 0)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["question"] = ["A question is required."] });
-        if (question.Length > o.MaxQuestionLength)
+        if (question.Length > maxQuestion)
             return Results.ValidationProblem(new Dictionary<string, string[]>
-                { ["question"] = [$"Questions are limited to {o.MaxQuestionLength} characters."] });
+                { ["question"] = [$"Questions are limited to {maxQuestion} characters."] });
 
-        var k = Math.Clamp(request.K ?? o.DefaultK, 1, o.MaxK);
+        var k = Math.Clamp(request.K ?? o.DefaultK, 1, maxK);
         // Invalid roles / empty messages are dropped and the list is trimmed in RagService.PrepareHistory
         var history = (request.History ?? [])
             .Select(h => new ChatTurn(h.Role ?? string.Empty, h.Content ?? string.Empty))

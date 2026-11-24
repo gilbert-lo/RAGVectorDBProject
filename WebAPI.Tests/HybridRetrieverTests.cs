@@ -204,5 +204,7 @@ public class HybridRetrieverTests
         public Task<bool> DeleteCollectionAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task AddAsync(string collectionId, IReadOnlyList<ChromaRecord> records, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteBySourceAsync(string collectionId, string source, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct) => throw new NotSupportedException();
+        public Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct) => throw new NotSupportedException();
     }
 }

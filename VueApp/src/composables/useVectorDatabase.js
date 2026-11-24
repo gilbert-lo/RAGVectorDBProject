@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { api } from '@/services/apiClient'
+import { ensureProfile } from '@/services/profileAutoGen'
 import { usePipelineStore } from '@/stores/usePipelineStore'
 
 const COLLECTION_NAME = 'knowledge-base'  // display default; the server's Chroma:CollectionName is authoritative
@@ -47,13 +48,33 @@ export function useVectorDatabase() {
   /** Explanation from the API when Chroma isn't reachable (never contains secrets) */
   const connectionMessage = ref(null)
   const collectionName    = ref(store.health?.chroma?.collection ?? COLLECTION_NAME)
+  /** Step shown after embedding, e.g. "Generating knowledge base profile…" */
+  const statusMessage     = ref(null)
+  /** Set when documents were saved but the profile couldn't be generated */
+  const profileWarning    = ref(null)
+  const isProfiling       = ref(false)
 
   // ─── Private helpers ───────────────────────────────────────────────────
 
   const resetProgress = () => {
-    progress.value     = 0
-    currentChunk.value = 0
-    totalChunks.value  = store.chunks.length
+    progress.value       = 0
+    currentChunk.value   = 0
+    totalChunks.value    = store.chunks.length
+    statusMessage.value  = null
+    profileWarning.value = null
+  }
+
+  /** Status callback for the ingest stream. */
+  const onStatus = (message) => {
+    statusMessage.value = message
+    console.log(`ℹ️ [VectorDB] ${message}`)
+  }
+
+  /** Store the profile returned by ingest/delete, and surface a warning if it failed. */
+  const applyProfileResult = (result) => {
+    store.setProfile(result.profile)
+    profileWarning.value = result.profileWarning ?? null
+    if (result.profile) console.log(`🧭 [VectorDB] Profile: ${result.profile.description}`)
   }
 
   /** Progress callback for the ingest stream. */
@@ -112,18 +133,20 @@ export function useVectorDatabase() {
 
     try {
       assertChunks()
-      const result = await api.ingest(store.sessionId, 'replace', onProgress)
+      const result = await api.ingest(store.sessionId, 'replace', onProgress, onStatus)
 
       totalVectors.value = result.count
       dbReady.value      = true
       store.setVectorDb({ name: collectionName.value, count: result.count })
+      applyProfileResult(result)
 
       console.log(`✅ [VectorDB] Stored ${result.count} vectors in "${collectionName.value}"`)
     } catch (err) {
       error.value = err.message || 'Failed to initialize vector database'
       console.error('❌ [VectorDB] Init error:', err)
     } finally {
-      isEmbedding.value = false
+      isEmbedding.value   = false
+      statusMessage.value = null
     }
   }
 
@@ -147,6 +170,8 @@ export function useVectorDatabase() {
       dbReady.value        = true
       progress.value       = 100
       store.setVectorDb({ name: info.name, count: info.count })
+      store.setProfile(info.profile)
+      ensureProfile(store, info)   // background: only if this collection has no profile yet
 
       console.log(`✅ [VectorDB] Loaded existing DB with ${totalVectors.value} vectors`)
     } catch (err) {
@@ -170,11 +195,12 @@ export function useVectorDatabase() {
 
     try {
       assertChunks()
-      const result = await api.ingest(store.sessionId, 'append', onProgress)
+      const result = await api.ingest(store.sessionId, 'append', onProgress, onStatus)
 
       totalVectors.value = result.count
       dbReady.value      = true
       store.setVectorDb({ name: collectionName.value, count: result.count })
+      applyProfileResult(result)
 
       console.log(`✅ [VectorDB] Done. Added: [${result.added.join(', ')}] Replaced: [${result.replaced.join(', ')}]`)
       return { added: result.added, replaced: result.replaced }
@@ -183,7 +209,8 @@ export function useVectorDatabase() {
       console.error('❌ [VectorDB] Add error:', err)
       return { added: [], replaced: [] }
     } finally {
-      isEmbedding.value = false
+      isEmbedding.value   = false
+      statusMessage.value = null
     }
   }
 
@@ -194,6 +221,8 @@ export function useVectorDatabase() {
   const listSources = async () => {
     try {
       const info = await api.getCollection()
+      store.setProfile(info.profile)   // keep the profile in step with the document list
+      ensureProfile(store, info)       // background: only if this collection has no profile yet
       return info.sources
     } catch (err) {
       console.error('❌ [VectorDB] listSources error:', err)
@@ -212,6 +241,7 @@ export function useVectorDatabase() {
     try {
       const result = await api.deleteSource(source)
       totalVectors.value = result.count
+      applyProfileResult(result)
       console.log(`✅ [VectorDB] Deleted vectors for "${source}"`)
     } catch (err) {
       error.value = err.message || `Failed to delete "${source}"`
@@ -238,7 +268,31 @@ export function useVectorDatabase() {
     }
   }
 
+  /**
+   * Regenerate the knowledge-base profile from the current documents
+   * (e.g. for a collection built before profiles existed).
+   * @returns {Promise<void>}
+   */
+  const regenerateProfile = async () => {
+    console.log('🧭 [VectorDB] Regenerating knowledge-base profile')
+    error.value          = null
+    profileWarning.value = null
+    isProfiling.value    = true
+    try {
+      store.setProfile(await api.regenerateProfile())
+    } catch (err) {
+      error.value = err.message || 'Failed to generate the knowledge base profile'
+      console.error('❌ [VectorDB] Profile error:', err)
+    } finally {
+      isProfiling.value = false
+    }
+  }
+
   return {
+    regenerateProfile,
+    isProfiling,
+    statusMessage,
+    profileWarning,
     initializeDb,
     loadExistingDb,
     addToCollection,

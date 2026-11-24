@@ -47,15 +47,26 @@ dotnet test
 | POST   | `/api/documents`                      | Multipart upload (`files`) → parse → `{ sessionId, documents[], files[] }` |
 | POST   | `/api/sessions/{id}/chunks/preview`   | `{ chunkSize, chunkOverlap }` → total + first 5 chunks                  |
 | POST   | `/api/sessions/{id}/chunks`           | Same, and keeps all chunks in the session for embedding                 |
-| POST   | `/api/collection/ingest`              | `{ sessionId, mode: "replace" \| "append" }` → Server-Sent Events: `progress`, then `done` or `error` |
-| GET    | `/api/collection`                     | `{ name, exists, count, sources[] }`                                    |
-| DELETE | `/api/collection/sources?source=x`    | Remove one document's vectors                                           |
+| POST   | `/api/collection/ingest`              | `{ sessionId, mode: "replace" \| "append" }` → Server-Sent Events: `progress`, `status`, then `done` (incl. `profile`) or `error` |
+| GET    | `/api/collection`                     | `{ name, exists, count, sources[], profile }`                           |
+| POST   | `/api/collection/profile`             | Regenerate the knowledge-base profile from the current documents        |
+| DELETE | `/api/collection/sources?source=x`    | Remove one document's vectors (profile is regenerated)                  |
 | DELETE | `/api/collection`                     | Remove the whole collection                                             |
 | POST   | `/api/query`                          | `{ question, k, history? }` → `{ answer, standaloneQuestion, context[] }` (hybrid semantic + keyword) |
 
 `replace` = "Rebuild Collection" (old collection deleted when embedding starts).
 `append` = "Add Documents" (a re-uploaded file replaces its old vectors).
-Only one ingest/delete runs at a time; a concurrent one gets `409`.
+Only one ingest/delete/profile write runs at a time; a concurrent one gets `409`.
+
+**Profile:** stored in the Chroma collection's metadata, split into pieces of at most 240 bytes
+(`rag_profile_parts`, `rag_profile_0…`), because Chroma Cloud limits each metadata value to 256 bytes.
+If generating it fails, the ingest or delete still succeeds (`profileWarning` explains), and
+`POST /api/collection/profile` retries.
+
+**Demo mode** (`Demo:Enabled=true`): every endpoint above that uploads, changes or deletes returns `403`.
+`POST /api/query` is rate-limited per visitor (IP, or IPv6 /64) per minute and per day, plus a global
+daily cap, and over-limit requests get `429` with `Retry-After`. Answers use `Demo:AnswerModel`, with
+lower question-length, `k` and output-token limits. `/api/health` reports `demo` so the UI adapts.
 
 **Conversations:** `history` is the earlier turns, oldest first: `[{ "role": "user"|"assistant", "content": "…" }]`.
 The API stays stateless (the browser sends the turns). When history is present, the follow-up is first

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using WebAPI.Chroma;
+using WebAPI.Demo;
 using WebAPI.Ingestion;
 using WebAPI.Endpoints;
 using WebAPI.Errors;
@@ -15,6 +16,15 @@ builder.Services.Configure<OpenAIOptions>(builder.Configuration.GetSection(OpenA
 builder.Services.Configure<ChromaOptions>(builder.Configuration.GetSection(ChromaOptions.Section));
 builder.Services.Configure<RagOptions>(builder.Configuration.GetSection(RagOptions.Section));
 builder.Services.Configure<IngestionOptions>(builder.Configuration.GetSection(IngestionOptions.Section));
+builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
+
+// ─── Demo mode: rate limits for questions (no limits when Demo:Enabled is false) ─
+var demoOptions = builder.Configuration.GetSection(DemoOptions.Section).Get<DemoOptions>() ?? new DemoOptions();
+builder.Services.AddRateLimiter(o =>
+{
+    o.GlobalLimiter = DemoRateLimits.Create(demoOptions);
+    o.OnRejected = DemoRateLimits.OnRejectedAsync;
+});
 
 // ─── Upload size limit (Kestrel when self-hosted/Docker, IIS when in-process) ─
 var maxUploadBytes = builder.Configuration.GetSection(IngestionOptions.Section).Get<IngestionOptions>()?.MaxUploadBytes
@@ -43,6 +53,8 @@ builder.Services.AddSingleton<IChatService, OpenAIChatService>();
 builder.Services.AddSingleton<KeywordSearchState>();
 builder.Services.AddScoped<IRetriever, HybridRetriever>();
 builder.Services.AddScoped<IRagService, RagService>();
+builder.Services.AddSingleton<ProfileCache>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 // ─── Ingestion ──────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IDocumentLoader, DocumentLoader>();
@@ -72,6 +84,8 @@ var staticFiles = new StaticFileOptions
 };
 app.UseDefaultFiles();
 app.UseStaticFiles(staticFiles);
+
+app.UseRateLimiter();
 
 app.MapRagApi();
 
