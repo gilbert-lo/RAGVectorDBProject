@@ -3,11 +3,11 @@ import { api } from '@/services/apiClient'
 import { ensureProfile } from '@/services/profileAutoGen'
 import { usePipelineStore } from '@/stores/usePipelineStore'
 
-const COLLECTION_NAME = 'knowledge-base'  // display default; the server's Chroma:CollectionName is authoritative
+const COLLECTION_NAME = 'knowledge-base'  // display default; the server's Qdrant:CollectionName is authoritative
 
 /**
  * Composable for the vector database stage.
- * Everything runs in the .NET API: embedding (OpenAI) and storage (Chroma Cloud) use the
+ * Everything runs in the .NET API: embedding (OpenAI) and storage (Qdrant) use the
  * server's credentials, and embedding progress is streamed back to update the progress bar.
  *
  * @returns {{
@@ -29,7 +29,7 @@ const COLLECTION_NAME = 'knowledge-base'  // display default; the server's Chrom
  *   connectionStatus: import('vue').Ref<string>,
  *   connectionMessage: import('vue').Ref<string|null>,
  *   collectionName: import('vue').Ref<string>,
- *   chromaUrl: string
+ *   storeLabel: string
  * }}
  */
 export function useVectorDatabase() {
@@ -45,9 +45,9 @@ export function useVectorDatabase() {
   const error             = ref(null)
   /** @type {import('vue').Ref<'unknown'|'connected'|'disconnected'>} */
   const connectionStatus  = ref('unknown')
-  /** Explanation from the API when Chroma isn't reachable (never contains secrets) */
+  /** Explanation from the API when the vector database isn't reachable (never contains secrets) */
   const connectionMessage = ref(null)
-  const collectionName    = ref(store.health?.chroma?.collection ?? COLLECTION_NAME)
+  const collectionName    = ref(store.health?.vectorStore?.collection ?? COLLECTION_NAME)
   /** Step shown after embedding, e.g. "Generating knowledge base profile…" */
   const statusMessage     = ref(null)
   /** Set when documents were saved but the profile couldn't be generated */
@@ -94,12 +94,12 @@ export function useVectorDatabase() {
   // ─── Public API ────────────────────────────────────────────────────────
 
   /**
-   * Ask the API whether it can reach Chroma with the server's credentials.
+   * Ask the API whether it can reach the vector database with the server's credentials.
    * Updates `connectionStatus` / `connectionMessage` reactively.
    * @returns {Promise<boolean>}
    */
   const checkConnection = async () => {
-    console.log('🔌 [VectorDB] Checking Chroma via /api/health')
+    console.log('🔌 [VectorDB] Checking the vector database via /api/health')
     isConnecting.value = true
     try {
       const health = await store.refreshHealth()
@@ -107,9 +107,9 @@ export function useVectorDatabase() {
         connectionStatus.value  = 'disconnected'
         connectionMessage.value = 'The API server is not responding. Make sure it is running (dotnet run in WebAPI).'
       } else {
-        connectionStatus.value  = health.chroma.status === 'connected' ? 'connected' : 'disconnected'
-        connectionMessage.value = health.chroma.message
-        collectionName.value    = health.chroma.collection
+        connectionStatus.value  = health.vectorStore.status === 'connected' ? 'connected' : 'disconnected'
+        connectionMessage.value = health.vectorStore.message
+        collectionName.value    = health.vectorStore.collection
       }
     } finally {
       isConnecting.value = false
@@ -311,6 +311,6 @@ export function useVectorDatabase() {
     connectionStatus,
     connectionMessage,
     collectionName,
-    chromaUrl: 'Chroma Cloud (via API server)'
+    storeLabel: 'Qdrant (via API server)'
   }
 }

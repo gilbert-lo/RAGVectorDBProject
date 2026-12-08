@@ -34,7 +34,7 @@ public interface IIngestionService
         IReadOnlyList<TextChunk> chunks, IngestMode mode, Func<IngestProgress, Task> onProgress, CancellationToken ct);
 }
 
-/// <summary>Embeds chunks in batches and writes them to Chroma, reporting progress after each batch.</summary>
+/// <summary>Embeds chunks in batches and writes them to the vector store, reporting progress after each batch.</summary>
 public sealed class IngestionService(
     IVectorStore vectorStore,
     IEmbeddingService embeddings,

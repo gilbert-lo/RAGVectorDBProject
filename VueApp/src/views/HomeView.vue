@@ -27,7 +27,7 @@ onMounted(async () => {
   if (route.query.reason === 'demo') bannerReason.value = 'This is a read-only demo: uploading and changing documents is turned off.'
   await recheck()
   // In the demo, show what the knowledge base contains straight away
-  if (pipeline.isDemo && !pipeline.profile && pipeline.health?.chroma?.collectionExists) {
+  if (pipeline.isDemo && !pipeline.profile && pipeline.health?.vectorStore?.collectionExists) {
     try { pipeline.setProfile((await api.getCollection()).profile) } catch { /* the Start button reports errors */ }
   }
 })
@@ -51,8 +51,8 @@ const startDemo = async () => {
   }
 }
 
-// ─── Server status rows (OpenAI / Chroma keys are configured on the server) ──
-const chromaLabels = {
+// ─── Server status rows (OpenAI / Qdrant keys are configured on the server) ──
+const storeLabels = {
   'connected':      { text: 'Connected',      ok: true  },
   'unauthorized':   { text: 'Credentials rejected', ok: false },
   'disconnected':   { text: 'Unreachable',    ok: false },
@@ -62,17 +62,17 @@ const chromaLabels = {
 const statusRows = computed(() => {
   const h = pipeline.health
   if (!h) return []
-  const chroma = chromaLabels[h.chroma.status] ?? { text: h.chroma.status, ok: false }
+  const vs = storeLabels[h.vectorStore.status] ?? { text: h.vectorStore.status, ok: false }
   return [
     { label: 'OpenAI',        detail: 'Embeddings + GPT-4o',              text: h.openAi.configured ? 'Configured' : 'Not configured', ok: h.openAi.configured },
-    { label: 'Chroma Cloud',  detail: `Database: ${h.chroma.database}`,   text: chroma.text, ok: chroma.ok },
-    { label: 'Knowledge base', detail: `Collection: ${h.chroma.collection}`,
-      text: h.chroma.collectionExists ? 'Has documents' : 'Empty', ok: h.chroma.collectionExists, neutral: !h.chroma.collectionExists }
+    { label: h.vectorStore.provider, detail: 'Vector database',   text: vs.text, ok: vs.ok },
+    { label: 'Knowledge base', detail: `Collection: ${h.vectorStore.collection}`,
+      text: h.vectorStore.collectionExists ? 'Has documents' : 'Empty', ok: h.vectorStore.collectionExists, neutral: !h.vectorStore.collectionExists }
   ]
 })
 
 /** Offer "Load existing collection" when the knowledge base already has data */
-const hasExistingCollection = computed(() => pipeline.health?.chroma?.collectionExists === true)
+const hasExistingCollection = computed(() => pipeline.health?.vectorStore?.collectionExists === true)
 
 const stageCards = computed(() => [
   {
@@ -98,7 +98,7 @@ const stageCards = computed(() => [
   {
     stage: 3,
     title: 'Embed & Store',
-    description: 'Generate embeddings and store vectors in ChromaDB.',
+    description: 'Generate embeddings and store vectors in Qdrant.',
     icon: '🗄️',
     route: 'embed',
     requiresKey: true,
@@ -254,8 +254,8 @@ const skipToExistingDb = () => {
             {{ row.text }}
           </span>
         </div>
-        <p v-if="pipeline.health?.chroma?.message" class="pt-2 text-xs text-red-500 font-mono">
-          {{ pipeline.health.chroma.message }}
+        <p v-if="pipeline.health?.vectorStore?.message" class="pt-2 text-xs text-red-500 font-mono">
+          {{ pipeline.health.vectorStore.message }}
         </p>
       </div>
     </div>
@@ -266,7 +266,7 @@ const skipToExistingDb = () => {
       <div>
         <p class="font-medium">Already ingested documents?</p>
         <p class="text-sm mt-0.5">
-          If ChromaDB already contains your data you can skip Stages 1–3.
+          If Qdrant already contains your data you can skip Stages 1–3.
           <button @click="skipToExistingDb" class="underline font-semibold hover:text-blue-900">
             Load existing collection →
           </button>

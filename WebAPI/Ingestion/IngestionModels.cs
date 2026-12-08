@@ -2,7 +2,7 @@ namespace WebAPI.Ingestion;
 
 /// <summary>
 /// A page (PDF) or whole document (DOCX/TXT) of extracted text.
-/// Metadata values are strings or numbers, because Chroma only stores flat scalar metadata.
+/// Metadata values are strings or numbers, so they map directly to vector store payload fields.
 /// Keys match what the LangChain.js pipeline stored: source, type, fileSize, page, totalPages.
 /// </summary>
 public sealed record DocumentPage(string PageContent, IReadOnlyDictionary<string, object> Metadata)

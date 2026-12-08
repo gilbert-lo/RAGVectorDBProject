@@ -18,19 +18,18 @@ namespace WebAPI.Tests;
 
 public class DemoModeTests
 {
-    /// <summary>The app with Demo:Enabled=true, small limits, and fake Chroma/OpenAI.</summary>
+    /// <summary>The app with Demo:Enabled=true, small limits, and fake vector store/OpenAI.</summary>
     private sealed class DemoFactory(int perMinute = 3, int perDay = 100, int total = 1000, bool demo = true)
         : WebApplicationFactory<Program>
     {
-        public InMemoryVectorStore Chroma { get; } = new InMemoryVectorStore().WithExisting(("home.docx", "The home deductible is $1,000."));
+        public InMemoryVectorStore Store { get; } = new InMemoryVectorStore().WithExisting(("home.docx", "The home deductible is $1,000."));
         public FakeChat Chat { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("OpenAI:ApiKey", "test");
-            builder.UseSetting("Chroma:ApiKey", "test");
-            builder.UseSetting("Chroma:TenantId", "test");
+            builder.UseSetting("Qdrant:Url", "https://qdrant.test");
             builder.UseSetting("Demo:Enabled", demo ? "true" : "false");
             builder.UseSetting("Demo:QueriesPerMinutePerVisitor", perMinute.ToString());
             builder.UseSetting("Demo:QueriesPerDayPerVisitor", perDay.ToString());
@@ -41,7 +40,7 @@ public class DemoModeTests
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IVectorStore>();
-                services.AddSingleton<IVectorStore>(Chroma);
+                services.AddSingleton<IVectorStore>(Store);
                 services.RemoveAll<IEmbeddingService>();
                 services.AddSingleton<IEmbeddingService, FakeEmbeddings>();
                 services.RemoveAll<IChatService>();
@@ -83,8 +82,8 @@ public class DemoModeTests
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
         var problem = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains("read-only demo", problem.GetProperty("detail").GetString());
-        Assert.Single(factory.Chroma.Records); // nothing deleted or added
-        Assert.DoesNotContain(factory.Chroma.Log, l => l.StartsWith("delete") || l.StartsWith("add") || l == "update-metadata");
+        Assert.Single(factory.Store.Records); // nothing deleted or added
+        Assert.DoesNotContain(factory.Store.Log, l => l.StartsWith("delete") || l.StartsWith("add") || l == "update-metadata");
     }
 
     [Fact]

@@ -1,12 +1,12 @@
 # RAG Knowledge Base
 
 A retrieval-augmented generation (RAG) app for asking questions about your own documents.
-Upload PDF, DOCX or TXT files. The app splits them into chunks, embeds them into a Chroma
+Upload PDF, DOCX or TXT files. The app splits them into chunks, embeds them into a Qdrant
 vector database, and answers questions with GPT-4o, citing the source documents.
 
 - **Frontend:** Vue 3, Pinia, Vue Router, Tailwind CSS (Vite)
 - **Backend:** ASP.NET Core Web API on .NET 10
-- **AI and storage:** OpenAI (`text-embedding-3-large`, `gpt-4o`) and Chroma Cloud
+- **AI and storage:** OpenAI (`text-embedding-3-large`, `gpt-4o`) and Qdrant (Qdrant Cloud or self-hosted)
 
 ## How it works
 
@@ -16,7 +16,7 @@ The app walks through five stages:
 |-------|--------------|-------|
 | 1. Load | Files are uploaded and their text is extracted (PDF per page, DOCX, TXT) | API |
 | 2. Chunk | Text is split into overlapping chunks (adjustable size and overlap, with a preview) | API |
-| 3. Embed | Chunks are embedded with OpenAI and stored in Chroma, with live progress | API |
+| 3. Embed | Chunks are embedded with OpenAI and stored in Qdrant, with live progress | API |
 | 4. Chain | Retrieval is configured (number of chunks per question) | API |
 | 5. Query | Hybrid search (semantic + keyword) retrieves chunks, and GPT-4o answers from them | API |
 
@@ -26,7 +26,7 @@ documents or add new ones, or rebuild the collection from scratch.
 ```
 Browser (Vue app)  ──/api──▶  ASP.NET Core API  ──▶  OpenAI (embeddings + chat)
                                      │
-                                     └──────────▶  Chroma Cloud (vectors)
+                                     └──────────▶  Qdrant (vectors)
 ```
 
 The API serves both `/api/*` and the built Vue app (same origin), so a deployment is a single
@@ -47,8 +47,9 @@ site. **API keys live only on the server.** The browser never sees them.
 │   ├── Endpoints/              HTTP endpoints (health, upload, chunk, ingest, query, delete)
 │   ├── Ingestion/              Document parsing, text splitter, sessions, embedding pipeline
 │   ├── Services/               Hybrid retriever, conversational RAG, OpenAI clients
-│   ├── Chroma/                 Typed client for the Chroma REST API
-│   ├── Options/                Settings (OpenAI, Chroma, ingestion limits)
+│   ├── VectorStore/            IVectorStore abstraction and shared models
+│   ├── Qdrant/                 Typed client for the Qdrant REST API
+│   ├── Options/                Settings (OpenAI, Qdrant, ingestion limits)
 │   ├── Errors/                 Exceptions → readable error responses
 │   └── README.md               API details and endpoint reference
 ├── WebAPI.Tests/               xUnit tests (incl. end-to-end API flow)
@@ -63,15 +64,15 @@ site. **API keys live only on the server.** The browser never sees them.
 
 ## Getting started
 
-**Prerequisites:** .NET 10 SDK, Node.js 20+, an OpenAI API key and a Chroma Cloud account
-(the database, `Development` by default, must exist; the collection is created automatically).
+**Prerequisites:** .NET 10 SDK, Node.js 20+, an OpenAI API key and a Qdrant cluster
+(a free Qdrant Cloud cluster works; the collection is created automatically on first ingest).
 
 ```powershell
 # 1. Configure the API's secrets (stored outside the repo)
 cd WebAPI
 dotnet user-secrets set "OpenAI:ApiKey"   "sk-..."
-dotnet user-secrets set "Chroma:ApiKey"   "ck-..."
-dotnet user-secrets set "Chroma:TenantId" "your-tenant-id"
+dotnet user-secrets set "Qdrant:Url"      "https://<cluster-id>.<region>.cloud.qdrant.io:6333"
+dotnet user-secrets set "Qdrant:ApiKey"   "..."
 
 # 2. Start the API (http://localhost:5080)
 dotnet run
@@ -83,7 +84,7 @@ npm run dev
 ```
 
 Open http://localhost:5173. The dashboard's **Server Status** card shows whether OpenAI and
-Chroma are configured. Try it with the files in `sample-docs/`.
+Qdrant are configured. Try it with the files in `sample-docs/`.
 
 Run the backend tests with `dotnet test` from the repo root (uses `RAGVectorDB.slnx`).
 In Visual Studio, open `RAGVectorDB.slnx`.
@@ -101,8 +102,8 @@ Override them with user-secrets in development, or with environment variables in
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `Chroma:Database` | `Development` | Chroma database (must exist) |
-| `Chroma:CollectionName` | `knowledge-base` | Collection to use (created on first ingest) |
+| `Qdrant:CollectionName` | `knowledge-base` | Collection to use (created on first ingest) |
+| `Qdrant:VectorSize` | `3072` | Must match `OpenAI:EmbeddingModel` (used when creating the collection) |
 | `Ingestion:MaxUploadMegabytes` | `30` | Upload size limit |
 | `Rag:DefaultK` | `8` | Chunks retrieved per question |
 | `Rag:CustomInstructions` | *(empty)* | Extra rules added to the answer prompt |
@@ -111,7 +112,7 @@ Override them with user-secrets in development, or with environment variables in
 ## Knowledge-base profile
 
 After documents are added or removed, the API asks `gpt-4o-mini` to summarise them into a short
-**profile**: a description, key terms and suggested questions. It is stored with the Chroma collection,
+**profile**: a description, key terms and suggested questions. It is stored next to the Qdrant collection,
 so every app instance pointed at that collection uses it. The profile tailors the answer prompt, and
 replaces the generic "Try asking" suggestions on the Query page. Each retrieved excerpt is also labelled
 with its source (`[document, page]`), so answers cite documents accurately.

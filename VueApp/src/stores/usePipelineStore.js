@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/services/apiClient'
 
-// Older versions kept OpenAI/Chroma keys in the browser. Keys now live only on the server,
+// Older versions kept OpenAI/Qdrant keys in the browser. Keys now live only on the server,
 // so wipe anything a previous version left behind.
 try {
   localStorage.removeItem('demo_config')
@@ -127,7 +127,7 @@ export const usePipelineStore = defineStore('pipeline', () => {
   // ─── Actions ──────────────────────────────────────────────────────────────
 
   /**
-   * Ask the API whether it is up and whether OpenAI / Chroma are configured.
+   * Ask the API whether it is up and whether OpenAI / Qdrant are configured.
    * @returns {Promise<object|null>} the health response, or null if the API is down
    */
   async function refreshHealth() {

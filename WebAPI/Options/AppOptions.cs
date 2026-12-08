@@ -11,27 +11,13 @@ public sealed class OpenAIOptions
     /// <summary>Cheaper model for helper tasks such as rewriting follow-up questions.</summary>
     public string FastModel { get; set; } = "gpt-4o-mini";
 
-    /// <summary>Must match the model the existing Chroma collection was embedded with (3072 dims).</summary>
+    /// <summary>Must match the vector size of the collection (Qdrant:VectorSize, 3072 for text-embedding-3-large).</summary>
     public string EmbeddingModel { get; set; } = "text-embedding-3-large";
 
     public float Temperature { get; set; } = 0.1f;
     public int MaxOutputTokens { get; set; } = 1024;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
-}
-
-/// <summary>Chroma Cloud settings. ApiKey and TenantId are secrets.</summary>
-public sealed class ChromaOptions
-{
-    public const string Section = "Chroma";
-
-    public string BaseUrl { get; set; } = "https://api.trychroma.com:8000";
-    public string ApiKey { get; set; } = string.Empty;
-    public string TenantId { get; set; } = string.Empty;
-    public string Database { get; set; } = "Development";
-    public string CollectionName { get; set; } = "knowledge-base";
-
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(TenantId);
 }
 
 /// <summary>
@@ -67,7 +53,7 @@ public sealed class IngestionOptions
     /// <summary>Total characters all sessions may hold in memory before old ones are evicted.</summary>
     public long MaxCachedCharacters { get; set; } = 200_000_000;
 
-    /// <summary>Chunks per OpenAI embedding call / Chroma add call (also the progress granularity).</summary>
+    /// <summary>Chunks per OpenAI embedding call / vector store upsert (also the progress granularity).</summary>
     public int EmbeddingBatchSize { get; set; } = 20;
 
     public int MinChunkSize { get; set; } = 50;

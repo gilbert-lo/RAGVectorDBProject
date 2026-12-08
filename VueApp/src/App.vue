@@ -9,7 +9,7 @@ const pipeline = usePipelineStore()
 
 onMounted(() => pipeline.refreshHealth())
 
-/** Header dot: is the API up, and are OpenAI + Chroma configured on it? */
+/** Header dot: is the API up, and are OpenAI + Qdrant configured on it? */
 const backendDot = computed(() => ({
   ok:       { cls: 'bg-green-400',                title: 'API server ready' },
   degraded: { cls: 'bg-yellow-400',               title: 'API server is running but not fully configured' },
@@ -89,7 +89,7 @@ const pageTitle = computed(() => {
 
     <!-- ── Footer ─────────────────────────────────────────────────────── -->
     <footer class="border-t border-gray-200 bg-white py-3 text-center text-xs text-gray-400">
-      RAG Pipeline · Vue + .NET API · ChromaDB · GPT-4o
+      RAG Pipeline · Vue + .NET API · Qdrant · GPT-4o
     </footer>
 
   </div>

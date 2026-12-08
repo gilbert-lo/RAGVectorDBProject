@@ -9,13 +9,13 @@ namespace WebAPI.Tests;
 
 public class ProfileServiceTests
 {
-    private static (ProfileService Service, InMemoryVectorStore Chroma, FakeChat Chat, ProfileCache Cache) Create(InMemoryVectorStore? chroma = null)
+    private static (ProfileService Service, InMemoryVectorStore Store, FakeChat Chat, ProfileCache Cache) Create(InMemoryVectorStore? store = null)
     {
-        chroma ??= new InMemoryVectorStore();
+        store ??= new InMemoryVectorStore();
         var chat = new FakeChat();
         var cache = new ProfileCache();
-        var service = new ProfileService(chroma, chat, cache, MsOptions.Create(new ChromaOptions()), NullLogger<ProfileService>.Instance);
-        return (service, chroma, chat, cache);
+        var service = new ProfileService(store, chat, cache, MsOptions.Create(new QdrantOptions()), NullLogger<ProfileService>.Instance);
+        return (service, store, chat, cache);
     }
 
     // ─── Parsing the model's reply ───────────────────────────────────────────
@@ -82,7 +82,7 @@ public class ProfileServiceTests
     [Fact]
     public async Task Regenerate_SamplesDocuments_StoresInCollectionMetadata_AndReadsBack()
     {
-        var (service, chroma, chat, _) = Create(new InMemoryVectorStore().WithExisting(
+        var (service, store, chat, _) = Create(new InMemoryVectorStore().WithExisting(
             ("auto.docx", "Collision deductible is $500."), ("home.docx", "Home deductible is $1,000.")));
 
         var profile = await service.RegenerateAsync(CancellationToken.None);
@@ -96,7 +96,7 @@ public class ProfileServiceTests
         Assert.Contains("[home.docx]", call.UserMessage);
 
         // Stored in the collection, so any app instance pointed at it sees the same profile
-        var stored = ProfileService.FromCollection(await chroma.GetCollectionAsync(CancellationToken.None));
+        var stored = ProfileService.FromCollection(await store.GetCollectionAsync(CancellationToken.None));
         Assert.Equal(profile.Description, stored?.Description);
     }
 
@@ -112,44 +112,44 @@ public class ProfileServiceTests
     [Fact]
     public async Task Regenerate_EmptyCollection_ClearsProfile()
     {
-        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
-        var (service, _, _, _) = Create(chroma);
+        var store = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
+        var (service, _, _, _) = Create(store);
         await service.RegenerateAsync(CancellationToken.None);
-        chroma.Records.Clear();
+        store.Records.Clear();
 
         Assert.Null(await service.RegenerateAsync(CancellationToken.None));
-        Assert.Null(ProfileService.FromCollection(await chroma.GetCollectionAsync(CancellationToken.None)));
+        Assert.Null(ProfileService.FromCollection(await store.GetCollectionAsync(CancellationToken.None)));
     }
 
     [Fact]
     public async Task Get_UsesCache_SoQuestionsDontReadMetadataEveryTime()
     {
-        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
-        var (service, _, _, _) = Create(chroma);
+        var store = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
+        var (service, _, _, _) = Create(store);
         await service.RegenerateAsync(CancellationToken.None);
-        var callsBefore = chroma.GetCollectionCalls;
+        var callsBefore = store.GetCollectionCalls;
 
         var first = await service.GetAsync(CancellationToken.None);
         var second = await service.GetAsync(CancellationToken.None);
 
         Assert.NotNull(first);
         Assert.Same(first, second);
-        Assert.Equal(callsBefore, chroma.GetCollectionCalls); // served from the cache filled by Regenerate
+        Assert.Equal(callsBefore, store.GetCollectionCalls); // served from the cache filled by Regenerate
     }
 
     [Fact]
     public async Task Get_AfterInvalidate_ReadsCollectionAgain()
     {
-        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
-        var (service, _, _, _) = Create(chroma);
+        var store = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
+        var (service, _, _, _) = Create(store);
         await service.RegenerateAsync(CancellationToken.None);
 
         service.Invalidate();
-        var callsBefore = chroma.GetCollectionCalls;
+        var callsBefore = store.GetCollectionCalls;
         var profile = await service.GetAsync(CancellationToken.None);
 
         Assert.NotNull(profile);
-        Assert.Equal(callsBefore + 1, chroma.GetCollectionCalls);
+        Assert.Equal(callsBefore + 1, store.GetCollectionCalls);
     }
 
     [Fact]
@@ -160,73 +160,34 @@ public class ProfileServiceTests
 
         Assert.Null(ProfileService.FromCollection(null));
         Assert.Null(ProfileService.FromCollection(new VectorCollection("id", "n")));
-        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 0 })));
-        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 1, ["rag_profile_0"] = "{broken" })));
-        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 2, ["rag_profile_0"] = "{}" }))); // part missing
+        Assert.Null(ProfileService.FromCollection(With(ProfileService.ToMetadata(null))));
+        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.ProfileKey] = "{\"description\":\"as a string\"}" })));
+        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.ProfileKey] = new { description = "" } })));
+        Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.ProfileKey] = new { description = "D", keyTerms = "not a list" } })));
     }
-
-    // ─── Chroma Cloud's 256-byte metadata value limit ────────────────────────
-
-    private static KnowledgeBaseProfile BigProfile(string word) => new(
-        string.Concat(Enumerable.Repeat(word + " ", 120)).Trim(),
-        Enumerable.Range(1, 10).Select(i => $"{word} term {i}").ToList(),
-        Enumerable.Range(1, 5).Select(i => $"What does {word} {i} say about the long and detailed coverage rules?").ToList(),
-        ["a.pdf"], DateTimeOffset.UnixEpoch);
 
     [Theory]
     [InlineData("coverage")]          // ASCII
     [InlineData("保険の補償内容")]       // 3 bytes per character in UTF-8
     [InlineData("couverture 🛡️")]     // emoji (surrogate pairs)
-    public void StoredProfile_FitsChromaLimits_AndRoundTrips(string word)
+    public void StoredProfile_RoundTripsThroughJson(string word)
     {
-        var fitted = ProfileService.FitForStorage(BigProfile(word));
-        var metadata = ProfileService.ToMetadata(fitted);
+        var profile = new KnowledgeBaseProfile(
+            string.Concat(Enumerable.Repeat(word + " ", 50)).Trim(),
+            Enumerable.Range(1, 10).Select(i => $"{word} term {i}").ToList(),
+            Enumerable.Range(1, 5).Select(i => $"What does {word} {i} say?").ToList(),
+            ["a.pdf"], DateTimeOffset.UnixEpoch);
 
-        Assert.All(metadata.Values.OfType<string>(), v =>
-            Assert.True(System.Text.Encoding.UTF8.GetByteCount(v) <= InMemoryVectorStore.MaxMetadataValueBytes));
-        Assert.True((int)metadata[ProfileService.PartsKey] <= ProfileService.MaxParts);
+        // Same path as the real store: metadata values are serialized to JSON and read back as JsonElements
+        var json = JsonSerializer.Serialize(ProfileService.ToMetadata(profile), JsonSerializerOptions.Web);
+        var metadata = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+        var read = ProfileService.FromCollection(new VectorCollection("id", "n", metadata));
 
-        var collection = new VectorCollection("id", "n", metadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
-        var read = ProfileService.FromCollection(collection);
         Assert.NotNull(read);
-        Assert.Equal(fitted.Description, read.Description);
-        Assert.Equal(fitted.KeyTerms, read.KeyTerms);
-        Assert.Equal(fitted.SuggestedQuestions, read.SuggestedQuestions);
-    }
-
-    [Fact]
-    public void FitForStorage_SmallProfile_IsUnchanged()
-    {
-        var small = new KnowledgeBaseProfile("Short.", ["a"], ["Q?"], [], DateTimeOffset.UnixEpoch);
-
-        Assert.Same(small, ProfileService.FitForStorage(small));
-    }
-
-    [Fact]
-    public void SplitUtf8_NeverSplitsCharacters_AndRespectsLimit()
-    {
-        var text = string.Concat(Enumerable.Repeat("aé漢🙂", 100));
-
-        var parts = ProfileService.SplitUtf8(text, 10);
-
-        Assert.Equal(text, string.Concat(parts));
-        Assert.All(parts, p => Assert.True(System.Text.Encoding.UTF8.GetByteCount(p) <= 10));
-        Assert.All(parts, p => Assert.False(char.IsHighSurrogate(p[^1])));
-    }
-
-    [Fact]
-    public async Task Regenerate_WithLongModelReply_StillStoresWithinChromaLimits()
-    {
-        var (service, chroma, chat, _) = Create(new InMemoryVectorStore().WithExisting(("a.pdf", "text")));
-        var big = BigProfile("deductible");
-        chat.ProfileReply = _ => JsonSerializer.Serialize(new
-        {
-            description = big.Description, keyTerms = big.KeyTerms, suggestedQuestions = big.SuggestedQuestions
-        });
-
-        var profile = await service.RegenerateAsync(CancellationToken.None);   // InMemoryVectorStore throws if any value > 256 bytes
-
-        Assert.NotNull(profile);
-        Assert.Equal(profile.Description, ProfileService.FromCollection(await chroma.GetCollectionAsync(CancellationToken.None))?.Description);
+        Assert.Equal(profile.Description, read.Description);
+        Assert.Equal(profile.KeyTerms, read.KeyTerms);
+        Assert.Equal(profile.SuggestedQuestions, read.SuggestedQuestions);
+        Assert.Equal(profile.GeneratedAt, read.GeneratedAt);
+        Assert.Empty(read.Documents); // documents come from the collection, not the stored profile
     }
 }

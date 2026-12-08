@@ -25,9 +25,9 @@ Requires `python-docx` and `fpdf2` (`pip install python-docx fpdf2`). All conten
 
 ```powershell
 cd ../WebAPI
-dotnet user-secrets set "Chroma:CollectionName" "demo-kb"
+dotnet user-secrets set "Qdrant:CollectionName" "demo-kb"
 dotnet run          # then in the app: Rebuild Collection with these 7 files (the profile is generated automatically)
-dotnet user-secrets remove "Chroma:CollectionName"
+dotnet user-secrets remove "Qdrant:CollectionName"
 ```
 
 ## Questions that show off the app

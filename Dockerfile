@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # One image for the whole app: ASP.NET Core API serving the Vue frontend from wwwroot (same origin).
-# Secrets are NOT baked in — pass OpenAI__ApiKey, Chroma__ApiKey, Chroma__TenantId at run time.
+# Secrets are NOT baked in — pass OpenAI__ApiKey, Qdrant__Url, Qdrant__ApiKey at run time.
 
 # ─── 1) Build the Vue frontend (VueApp/) ──────────────────────────────────────
 FROM node:22-alpine AS web

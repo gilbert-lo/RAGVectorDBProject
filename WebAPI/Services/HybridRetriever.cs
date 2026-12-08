@@ -22,7 +22,7 @@ public interface IRetriever
 public sealed partial class HybridRetriever(
     IVectorStore vectorStore,
     IEmbeddingService embeddings,
-    IOptions<ChromaOptions> chromaOptions,
+    IOptions<QdrantOptions> vectorOptions,
     ILogger<HybridRetriever> logger) : IRetriever
 {
     /// <summary>Keeps the keyword filter small for very long questions; longest (most specific) terms win.</summary>
@@ -31,7 +31,7 @@ public sealed partial class HybridRetriever(
     public async Task<IReadOnlyList<ChunkRecord>> RetrieveAsync(string query, int k, CancellationToken ct)
     {
         var collection = await vectorStore.GetCollectionAsync(ct)
-                         ?? throw new CollectionNotFoundException(chromaOptions.Value.CollectionName);
+                         ?? throw new CollectionNotFoundException(vectorOptions.Value.CollectionName);
 
         // Embedding + keyword search are independent, so run them together.
         var keywordTask = KeywordSearchAsync(collection.Id, SelectKeywordTerms(ExtractTerms(query)), k, ct);

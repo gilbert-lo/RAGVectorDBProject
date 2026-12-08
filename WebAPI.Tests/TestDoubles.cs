@@ -119,16 +119,8 @@ public sealed class InMemoryVectorStore : IVectorStore
                 .Take(limit).Select(ToChunk).ToList());
     }
 
-    /// <summary>Chroma Cloud's quota: each metadata value at most 256 bytes. Enforced so tests catch oversized values.</summary>
-    public const int MaxMetadataValueBytes = 256;
-
     public Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct)
     {
-        var tooBig = metadata.FirstOrDefault(kv => kv.Value is string s && System.Text.Encoding.UTF8.GetByteCount(s) > MaxMetadataValueBytes);
-        if (tooBig.Key is not null)
-            throw new WebAPI.Errors.VectorStoreException(
-                $"Chroma update collection failed (422): Quota exceeded: 'Size of metadata dictionary value (bytes)' for key {tooBig.Key}", 422);
-
         lock (_gate)
         {
             Log.Add("update-metadata");

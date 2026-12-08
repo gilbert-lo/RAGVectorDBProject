@@ -8,7 +8,7 @@ using WebAPI.Options;
 namespace WebAPI.Services;
 
 /// <summary>
-/// What a knowledge base (one Chroma collection) contains, generated from its documents.
+/// What a knowledge base (one vector store collection) contains, generated from its documents.
 /// Used to tailor the answer prompt and to suggest questions in the UI.
 /// </summary>
 public sealed record KnowledgeBaseProfile(
@@ -20,7 +20,7 @@ public sealed record KnowledgeBaseProfile(
 
 public interface IProfileService
 {
-    /// <summary>The current collection's profile (briefly cached), or null if none exists. Never throws for Chroma errors.</summary>
+    /// <summary>The current collection's profile (briefly cached), or null if none exists. Never throws for vector store errors.</summary>
     Task<KnowledgeBaseProfile?> GetAsync(CancellationToken ct);
 
     /// <summary>
@@ -70,14 +70,14 @@ public sealed class ProfileService(
     IVectorStore vectorStore,
     IChatService chat,
     ProfileCache cache,
-    IOptions<ChromaOptions> chromaOptions,
+    IOptions<QdrantOptions> vectorOptions,
     ILogger<ProfileService> logger) : IProfileService
 {
     internal const int MaxSourcesSampled = 20;
     internal const int ChunksPerSource = 3;
     internal const int MaxSampleCharacters = 12_000;
 
-    private string CollectionName => chromaOptions.Value.CollectionName;
+    private string CollectionName => vectorOptions.Value.CollectionName;
 
     public async Task<KnowledgeBaseProfile?> GetAsync(CancellationToken ct)
     {
@@ -121,7 +121,7 @@ public sealed class ProfileService(
         }
 
         var reply = await chat.CompleteAsync(ProfilePrompt, [], BuildProfileRequest(sources, samples), ChatModelKind.FastLong, ct);
-        var profile = FitForStorage(ParseProfile(reply, sources, DateTimeOffset.UtcNow));
+        var profile = ParseProfile(reply, sources, DateTimeOffset.UtcNow);
 
         await vectorStore.UpdateCollectionMetadataAsync(collection.Id, ToMetadata(profile), ct);
         cache.Set(CollectionName, profile);
@@ -134,67 +134,37 @@ public sealed class ProfileService(
 
     // ─── Storage format ─────────────────────────────────────────────────────
     //
-    // Chroma Cloud limits each collection-metadata value to 256 bytes, so the profile JSON is split into
-    // numbered pieces: rag_profile_parts = N, rag_profile_0 … rag_profile_{N-1} (each ≤ MaxValueBytes).
+    // The profile is one JSON object under ProfileKey in the collection metadata (in Qdrant: the payload
+    // of the sidecar collection's single point). ParseProfile already caps its size.
     // The document list isn't stored: it's always available from the collection itself.
 
-    public const string PartsKey = "rag_profile_parts";
-    public const string PartKeyPrefix = "rag_profile_";
-    internal const int MaxValueBytes = 240;   // under Chroma Cloud's 256-byte limit, with margin
-    internal const int MaxParts = 12;
+    public const string ProfileKey = "rag_profile";
 
     private sealed record StoredProfile(
-        string Description, List<string> KeyTerms, List<string> SuggestedQuestions, DateTimeOffset GeneratedAt);
+        string Description, List<string>? KeyTerms, List<string>? SuggestedQuestions, DateTimeOffset GeneratedAt);
 
-    private static string Serialize(KnowledgeBaseProfile p) => JsonSerializer.Serialize(
-        new StoredProfile(p.Description, [.. p.KeyTerms], [.. p.SuggestedQuestions], p.GeneratedAt), JsonSerializerOptions.Web);
-
-    /// <summary>Drops questions, then terms, then shortens the description until the profile fits in <see cref="MaxParts"/> pieces.</summary>
-    public static KnowledgeBaseProfile FitForStorage(KnowledgeBaseProfile profile)
-    {
-        var p = profile;
-        while (SplitUtf8(Serialize(p), MaxValueBytes).Count > MaxParts)
-        {
-            if (p.SuggestedQuestions.Count > 2) p = p with { SuggestedQuestions = p.SuggestedQuestions.SkipLast(1).ToList() };
-            else if (p.KeyTerms.Count > 0) p = p with { KeyTerms = p.KeyTerms.SkipLast(1).ToList() };
-            else if (p.SuggestedQuestions.Count > 0) p = p with { SuggestedQuestions = p.SuggestedQuestions.SkipLast(1).ToList() };
-            else p = p with { Description = p.Description[..(p.Description.Length * 3 / 4)].TrimEnd() + "…" };
-        }
-        return p;
-    }
-
-    /// <summary>Collection metadata holding the profile (or marking that there is none).</summary>
-    public static Dictionary<string, object> ToMetadata(KnowledgeBaseProfile? profile)
-    {
-        if (profile is null) return new Dictionary<string, object> { [PartsKey] = 0 };
-
-        var parts = SplitUtf8(Serialize(profile), MaxValueBytes);
-        var metadata = new Dictionary<string, object> { [PartsKey] = parts.Count };
-        for (var i = 0; i < parts.Count; i++) metadata[PartKeyPrefix + i] = parts[i];
-        return metadata;
-    }
+    /// <summary>Collection metadata holding the profile (empty when there is none).</summary>
+    public static Dictionary<string, object> ToMetadata(KnowledgeBaseProfile? profile) =>
+        profile is null
+            ? new()
+            : new()
+            {
+                [ProfileKey] = JsonSerializer.SerializeToElement(
+                    new StoredProfile(profile.Description, [.. profile.KeyTerms], [.. profile.SuggestedQuestions], profile.GeneratedAt),
+                    JsonSerializerOptions.Web)
+            };
 
     /// <summary>Reads the profile stored in a collection's metadata; null if absent or unreadable.</summary>
     public static KnowledgeBaseProfile? FromCollection(VectorCollection? collection)
     {
-        var meta = collection?.Metadata;
-        if (meta is null
-            || !meta.TryGetValue(PartsKey, out var countValue)
-            || countValue.ValueKind != JsonValueKind.Number
-            || !countValue.TryGetInt32(out var count)
-            || count <= 0 || count > MaxParts)
+        if (collection?.Metadata is not { } meta
+            || !meta.TryGetValue(ProfileKey, out var value)
+            || value.ValueKind != JsonValueKind.Object)
             return null;
-
-        var sb = new StringBuilder();
-        for (var i = 0; i < count; i++)
-        {
-            if (!meta.TryGetValue(PartKeyPrefix + i, out var part) || part.ValueKind != JsonValueKind.String) return null;
-            sb.Append(part.GetString());
-        }
 
         try
         {
-            var stored = JsonSerializer.Deserialize<StoredProfile>(sb.ToString(), JsonSerializerOptions.Web);
+            var stored = value.Deserialize<StoredProfile>(JsonSerializerOptions.Web);
             return stored is null || string.IsNullOrWhiteSpace(stored.Description)
                 ? null
                 : new KnowledgeBaseProfile(stored.Description, stored.KeyTerms ?? [], stored.SuggestedQuestions ?? [], [], stored.GeneratedAt);
@@ -203,32 +173,6 @@ public sealed class ProfileService(
         {
             return null;
         }
-    }
-
-    /// <summary>Splits text into pieces of at most <paramref name="maxBytes"/> UTF-8 bytes, never splitting a character.</summary>
-    public static List<string> SplitUtf8(string text, int maxBytes)
-    {
-        var parts = new List<string>();
-        var current = new StringBuilder();
-        var currentBytes = 0;
-        for (var i = 0; i < text.Length; i++)
-        {
-            // Keep surrogate pairs (e.g. emoji) together
-            var len = char.IsHighSurrogate(text[i]) && i + 1 < text.Length ? 2 : 1;
-            var piece = text.Substring(i, len);
-            var bytes = Encoding.UTF8.GetByteCount(piece);
-            if (currentBytes + bytes > maxBytes)
-            {
-                parts.Add(current.ToString());
-                current.Clear();
-                currentBytes = 0;
-            }
-            current.Append(piece);
-            currentBytes += bytes;
-            i += len - 1;
-        }
-        if (current.Length > 0) parts.Add(current.ToString());
-        return parts;
     }
 
     // ─── Generation ─────────────────────────────────────────────────────────

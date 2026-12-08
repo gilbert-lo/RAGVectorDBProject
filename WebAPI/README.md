@@ -10,13 +10,13 @@ Secrets never go in `appsettings.json`. For local development use User Secrets
 ```powershell
 cd WebAPI
 dotnet user-secrets set "OpenAI:ApiKey"   "sk-..."
-dotnet user-secrets set "Chroma:ApiKey"   "ck-..."
-dotnet user-secrets set "Chroma:TenantId" "your-tenant-id"
-# optional overrides: Chroma:Database (default Development), Chroma:CollectionName (default knowledge-base)
+dotnet user-secrets set "Qdrant:Url"      "https://<cluster-id>.<region>.cloud.qdrant.io:6333"
+dotnet user-secrets set "Qdrant:ApiKey"   "..."
+# optional override: Qdrant:CollectionName (default knowledge-base)
 ```
 
 In production (IIS or Docker) set environment variables instead, using `__` for `:`
-(e.g. `OpenAI__ApiKey`, `Chroma__ApiKey`, `Chroma__TenantId`). See [DEPLOYMENT.md](../DEPLOYMENT.md).
+(e.g. `OpenAI__ApiKey`, `Qdrant__Url`, `Qdrant__ApiKey`). See [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 ## Run (development)
 
@@ -43,7 +43,7 @@ dotnet test
 
 | Method | Route                                 | Purpose                                                                 |
 |--------|---------------------------------------|-------------------------------------------------------------------------|
-| GET    | `/api/health`                         | OpenAI configured? Chroma reachable with server creds? Collection exists? |
+| GET    | `/api/health`                         | OpenAI configured? Qdrant reachable with server creds? Collection exists? |
 | POST   | `/api/documents`                      | Multipart upload (`files`) → parse → `{ sessionId, documents[], files[] }` |
 | POST   | `/api/sessions/{id}/chunks/preview`   | `{ chunkSize, chunkOverlap }` → total + first 5 chunks                  |
 | POST   | `/api/sessions/{id}/chunks`           | Same, and keeps all chunks in the session for embedding                 |
@@ -58,8 +58,14 @@ dotnet test
 `append` = "Add Documents" (a re-uploaded file replaces its old vectors).
 Only one ingest/delete/profile write runs at a time; a concurrent one gets `409`.
 
-**Profile:** stored in the Chroma collection's metadata, split into pieces of at most 240 bytes
-(`rag_profile_parts`, `rag_profile_0…`), because Chroma Cloud limits each metadata value to 256 bytes.
+**Storage (Qdrant):** one point per chunk in the collection (id = chunk GUID, cosine distance,
+payload = chunk metadata + `page_content`). Payload indexes: `source` (keyword: delete a document,
+list documents via the facet API) and `page_content` (lowercase full-text: keyword search matches
+whole words, ignoring case). Writes use `wait=true`.
+
+**Profile:** stored as one JSON object (`rag_profile`) in the payload of the single point of a sidecar
+collection, `<collection>__meta`, because Qdrant collections have no free-form metadata.
+Deleting the collection deletes the sidecar too.
 If generating it fails, the ingest or delete still succeeds (`profileWarning` explains), and
 `POST /api/collection/profile` retries.
 
@@ -83,7 +89,7 @@ Point the API at a scratch collection, test Rebuild / Add / Remove freely, then 
 
 ```powershell
 cd WebAPI
-dotnet user-secrets set "Chroma:CollectionName" "knowledge-base-test"
+dotnet user-secrets set "Qdrant:CollectionName" "knowledge-base-test"
 # ...restart the API, test in the UI...
-dotnet user-secrets remove "Chroma:CollectionName"   # back to knowledge-base
+dotnet user-secrets remove "Qdrant:CollectionName"   # back to knowledge-base
 ```

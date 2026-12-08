@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.Qdrant;
 using WebAPI.VectorStore;
 using WebAPI.Demo;
 using WebAPI.Ingestion;
@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ─── Configuration ──────────────────────────────────────────────────────────
 // Secrets come from user-secrets (Development) or environment variables, e.g. OpenAI__ApiKey.
 builder.Services.Configure<OpenAIOptions>(builder.Configuration.GetSection(OpenAIOptions.Section));
-builder.Services.Configure<ChromaOptions>(builder.Configuration.GetSection(ChromaOptions.Section));
+builder.Services.Configure<QdrantOptions>(builder.Configuration.GetSection(QdrantOptions.Section));
 builder.Services.Configure<RagOptions>(builder.Configuration.GetSection(RagOptions.Section));
 builder.Services.Configure<IngestionOptions>(builder.Configuration.GetSection(IngestionOptions.Section));
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
@@ -38,14 +38,14 @@ builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxUpl
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
-// ─── Chroma (typed HttpClient) ──────────────────────────────────────────────
-builder.Services.AddHttpClient<IVectorStore, ChromaClient>((sp, http) =>
+// ─── Qdrant (typed HttpClient) ──────────────────────────────────────────────
+builder.Services.AddHttpClient<IVectorStore, QdrantVectorStore>((sp, http) =>
 {
-    var opts = sp.GetRequiredService<IOptions<ChromaOptions>>().Value;
-    http.BaseAddress = new Uri(opts.BaseUrl.TrimEnd('/') + "/");
+    var opts = sp.GetRequiredService<IOptions<QdrantOptions>>().Value;
+    if (opts.IsConfigured) http.BaseAddress = new Uri(opts.Url.TrimEnd('/') + "/");
     http.Timeout = TimeSpan.FromSeconds(60);
     if (!string.IsNullOrWhiteSpace(opts.ApiKey))
-        http.DefaultRequestHeaders.Add("x-chroma-token", opts.ApiKey);
+        http.DefaultRequestHeaders.Add("api-key", opts.ApiKey);
 });
 
 // ─── OpenAI + RAG ───────────────────────────────────────────────────────────

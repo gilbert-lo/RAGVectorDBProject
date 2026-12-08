@@ -7,7 +7,7 @@ namespace WebAPI.Ingestion;
 
 /// <summary>
 /// Working data for one Load → Chunk → Embed run. Lives only in memory; if it expires or the app
-/// restarts, the user reloads their documents. Vectors themselves live in Chroma, not here.
+/// restarts, the user reloads their documents. Vectors themselves live in Qdrant, not here.
 /// </summary>
 public sealed class IngestionSession
 {

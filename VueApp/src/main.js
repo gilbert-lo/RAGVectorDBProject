@@ -5,7 +5,7 @@ import App from './App.vue'
 import './style.css'
 
 console.log('🚀 [App] RAG Pipeline starting up')
-console.log('📦 [App] Stack: Vue 3 · Pinia · Vue Router · TailwindCSS → .NET API (OpenAI + ChromaDB)')
+console.log('📦 [App] Stack: Vue 3 · Pinia · Vue Router · TailwindCSS → .NET API (OpenAI + Qdrant)')
 
 const app   = createApp(App)
 const pinia = createPinia()

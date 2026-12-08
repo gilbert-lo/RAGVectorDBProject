@@ -3,7 +3,7 @@ namespace WebAPI.Errors;
 /// <summary>A required server setting (API key, tenant…) is missing. Mapped to 503.</summary>
 public sealed class ConfigurationMissingException(string message) : Exception(message);
 
-/// <summary>The Chroma collection does not exist yet. Mapped to 404.</summary>
+/// <summary>The vector store collection does not exist yet. Mapped to 404.</summary>
 public sealed class CollectionNotFoundException(string collectionName)
     : Exception($"Collection \"{collectionName}\" does not exist. Ingest documents first.");
 

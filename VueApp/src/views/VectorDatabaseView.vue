@@ -25,7 +25,7 @@ const {
   connectionStatus,
   connectionMessage,
   collectionName,
-  chromaUrl,
+  storeLabel,
   listSources,
   regenerateProfile,
   isProfiling,
@@ -48,7 +48,7 @@ const {
  *  'done'    — DB finalised, read-only list + Start Query
  */
 const view             = ref('select')
-const sources          = ref([])           // current sources in ChromaDB
+const sources          = ref([])           // current sources in the vector database
 const pendingRemovals  = ref([])           // sources marked for removal (not yet applied)
 const pendingAddNames  = ref([])           // filenames of chunks waiting to be embedded
 const isProcessing     = ref(false)
@@ -170,7 +170,7 @@ const connLabel = {
         <span class="text-gray-600 font-medium">Stage 3 — Vector Database</span>
       </div>
       <h1 class="text-xl font-bold text-gray-900">🗄️ Vector Database</h1>
-      <p class="text-gray-500 text-sm mt-0.5">Embed documents into ChromaDB and build the retrieval chain.</p>
+      <p class="text-gray-500 text-sm mt-0.5">Embed documents into Qdrant and build the retrieval chain.</p>
     </div>
 
     <!-- Errors -->
@@ -183,8 +183,8 @@ const connLabel = {
         <div class="flex items-center gap-3">
           <span :class="['w-3 h-3 rounded-full flex-shrink-0', connDotClass[connectionStatus]]" />
           <div>
-            <p class="font-semibold text-gray-800 text-sm">ChromaDB — {{ connLabel[connectionStatus] }}</p>
-            <p class="text-xs text-gray-400">{{ chromaUrl }} · collection: <code>{{ collectionName }}</code></p>
+            <p class="font-semibold text-gray-800 text-sm">Qdrant — {{ connLabel[connectionStatus] }}</p>
+            <p class="text-xs text-gray-400">{{ storeLabel }} · collection: <code>{{ collectionName }}</code></p>
           </div>
         </div>
         <button @click="checkConnection" :disabled="isConnecting" class="btn-secondary text-xs py-1 px-3">
@@ -194,7 +194,7 @@ const connLabel = {
       <div v-if="connectionStatus === 'disconnected'" class="alert-error mt-3 text-xs">
         <span>⚠️</span>
         <p>
-          The API server cannot reach Chroma Cloud.
+          The API server cannot reach Qdrant.
           <span v-if="connectionMessage" class="block mt-1 font-mono">{{ connectionMessage }}</span>
         </p>
       </div>

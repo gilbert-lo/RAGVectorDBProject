@@ -116,7 +116,7 @@ public static class IngestionEndpoints
     // ─── Stage 3: embed + store, streamed as Server-Sent Events ──────────────
 
     /// <summary>
-    /// Embeds the session's chunks into Chroma, then regenerates the knowledge-base profile.
+    /// Embeds the session's chunks into the vector store, then regenerates the knowledge-base profile.
     /// Validation errors are normal ProblemDetails responses; once streaming starts, the response is
     /// <c>text/event-stream</c> with events: <c>progress</c> {current,total}, <c>status</c> {message},
     /// then <c>done</c> {added,replaced,count,profile,profileWarning} or <c>error</c> {status,title,message}.
@@ -124,7 +124,7 @@ public static class IngestionEndpoints
     internal static async Task IngestAsync(
         HttpContext http, IngestRequest request, ISessionStore sessions, IIngestionService ingestion,
         IProfileService profiles, CollectionWriteLock writeLock, IOptions<OpenAIOptions> openAi,
-        IOptions<ChromaOptions> chroma, ILogger<IngestRequest> logger)
+        IOptions<QdrantOptions> qdrant, ILogger<IngestRequest> logger)
     {
         var mode = request.Mode?.ToLowerInvariant() switch
         {
@@ -139,8 +139,8 @@ public static class IngestionEndpoints
 
         if (!openAi.Value.IsConfigured)
             throw new ConfigurationMissingException("OpenAI is not configured on the server. Set OpenAI:ApiKey.");
-        if (!chroma.Value.IsConfigured)
-            throw new ConfigurationMissingException("Chroma is not configured on the server. Set Chroma:ApiKey and Chroma:TenantId.");
+        if (!qdrant.Value.IsConfigured)
+            throw new ConfigurationMissingException("Qdrant is not configured on the server. Set Qdrant:Url and Qdrant:ApiKey.");
 
         using var writeSlot = writeLock.Acquire();
 
@@ -191,13 +191,13 @@ public static class IngestionEndpoints
     /// <summary>DELETE /api/collection/sources?source=file.pdf — remove one document's vectors, then refresh the profile.</summary>
     internal static async Task<IResult> DeleteSourceAsync(
         string? source, IVectorStore vectorStore, IProfileService profiles, CollectionWriteLock writeLock,
-        IOptions<ChromaOptions> chromaOpts, ILogger<IngestRequest> logger, CancellationToken ct)
+        IOptions<QdrantOptions> vectorOptions, ILogger<IngestRequest> logger, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(source)) throw new InvalidRequestException("A source file name is required.");
 
         using var writeSlot = writeLock.Acquire();
         var collection = await vectorStore.GetCollectionAsync(ct)
-                         ?? throw new CollectionNotFoundException(chromaOpts.Value.CollectionName);
+                         ?? throw new CollectionNotFoundException(vectorOptions.Value.CollectionName);
         await vectorStore.DeleteBySourceAsync(collection.Id, source, ct);
         var count = await vectorStore.CountAsync(collection.Id, ct);
         var (profile, profileWarning) = await TryRegenerateProfileAsync(profiles, logger, ct);
@@ -216,13 +216,13 @@ public static class IngestionEndpoints
 
     /// <summary>POST /api/collection/profile — regenerate the profile on demand (e.g. for a collection built before profiles existed).</summary>
     internal static async Task<IResult> RegenerateProfileAsync(
-        IProfileService profiles, CollectionWriteLock writeLock, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
+        IProfileService profiles, CollectionWriteLock writeLock, IOptions<QdrantOptions> vectorOptions, CancellationToken ct)
     {
         using var writeSlot = writeLock.Acquire();
         try
         {
             var profile = await profiles.RegenerateAsync(ct)
-                          ?? throw new CollectionNotFoundException(chromaOpts.Value.CollectionName);
+                          ?? throw new CollectionNotFoundException(vectorOptions.Value.CollectionName);
             return Results.Ok(profile);
         }
         catch (InvalidOperationException ex)

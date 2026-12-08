@@ -13,12 +13,12 @@ using WebAPI.Services;
 
 namespace WebAPI.Tests;
 
-/// <summary>End-to-end over HTTP: upload → preview → chunk → ingest (SSE) → collection → delete, with fake Chroma/OpenAI.</summary>
+/// <summary>End-to-end over HTTP: upload → preview → chunk → ingest (SSE) → collection → delete, with fake vector store/OpenAI.</summary>
 public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
 {
     public sealed class Factory : WebApplicationFactory<Program>
     {
-        public InMemoryVectorStore Chroma { get; } = new();
+        public InMemoryVectorStore Store { get; } = new();
         public FakeChat Chat { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -26,14 +26,13 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
             builder.UseEnvironment("Testing");
             // Dummy values so the "is configured" checks pass; nothing real is called
             builder.UseSetting("OpenAI:ApiKey", "test");
-            builder.UseSetting("Chroma:ApiKey", "test");
-            builder.UseSetting("Chroma:TenantId", "test");
+            builder.UseSetting("Qdrant:Url", "https://qdrant.test");
             builder.UseSetting("Ingestion:EmbeddingBatchSize", "3");
 
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IVectorStore>();
-                services.AddSingleton<IVectorStore>(Chroma);
+                services.AddSingleton<IVectorStore>(Store);
                 services.RemoveAll<IEmbeddingService>();
                 services.AddSingleton<IEmbeddingService, FakeEmbeddings>();
                 services.RemoveAll<IChatService>();
@@ -144,7 +143,7 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
     public async Task Query_WithHistory_ReturnsRewrittenQuestion_AndIgnoresInvalidTurns()
     {
         // Give the collection something to retrieve
-        _factory.Chroma.WithExisting(("home.docx", "The home policy deductible is $1,000."));
+        _factory.Store.WithExisting(("home.docx", "The home policy deductible is $1,000."));
         _factory.Chat.RewriteReply = _ => "What is the deductible for the home policy?";
         try
         {
@@ -177,7 +176,7 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
     [Fact]
     public async Task Query_WithoutHistory_StandaloneQuestionIsTheQuestion()
     {
-        _factory.Chroma.WithExisting(("a.txt", "Some text about coverage."));
+        _factory.Store.WithExisting(("a.txt", "Some text about coverage."));
 
         var body = await (await _client.PostAsJsonAsync("/api/query", new { question = "What is covered?" }))
             .Content.ReadFromJsonAsync<JsonElement>();

@@ -120,7 +120,7 @@ try {
         try { $health = Invoke-RestMethod "http://localhost:$Port/api/health" -TimeoutSec 10 } catch { Start-Sleep -Seconds 2 }
     }
     if ($health) {
-        Write-Host "    status=$($health.status) openAi=$($health.openAi.configured) chroma=$($health.chroma.status)"
+        Write-Host "    status=$($health.status) openAi=$($health.openAi.configured) vectorStore=$($health.vectorStore.status)"
     } else {
         Write-Warning "The site didn't answer. Enable stdoutLogEnabled in $SitePath\web.config and check $SitePath\logs."
     }

@@ -52,8 +52,8 @@ export function useRagChain() {
       if (!health.openAi.configured) {
         throw new Error('The API server has no OpenAI key configured. Set OpenAI:ApiKey on the server.')
       }
-      if (health.chroma.status !== 'connected') {
-        throw new Error(health.chroma.message || 'The API server cannot reach the vector database.')
+      if (health.vectorStore.status !== 'connected') {
+        throw new Error(health.vectorStore.message || 'The API server cannot reach the vector database.')
       }
 
       const config    = { k }

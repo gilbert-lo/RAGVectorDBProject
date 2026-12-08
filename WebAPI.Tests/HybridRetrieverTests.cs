@@ -105,7 +105,7 @@ public class HybridRetrieverTests
 
     private static HybridRetriever Create(FakeStore store) =>
         new(store, new FakeEmbeddings(),
-            Microsoft.Extensions.Options.Options.Create(new ChromaOptions()),
+            Microsoft.Extensions.Options.Options.Create(new QdrantOptions()),
             NullLogger<HybridRetriever>.Instance);
 
     internal sealed class FakeStore : IVectorStore

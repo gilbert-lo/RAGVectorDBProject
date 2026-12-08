@@ -21,9 +21,10 @@ public sealed record QueryResponse(string Answer, string StandaloneQuestion, IRe
 /// <param name="Profile">Generated description, key terms and suggested questions; null until generated.</param>
 public sealed record CollectionInfo(string Name, bool Exists, int Count, IReadOnlyList<string> Sources, KnowledgeBaseProfile? Profile);
 
-public sealed record HealthResponse(string Status, OpenAIHealth OpenAi, ChromaHealth Chroma, DemoHealth Demo);
+public sealed record HealthResponse(string Status, OpenAIHealth OpenAi, VectorStoreHealth VectorStore, DemoHealth Demo);
 public sealed record OpenAIHealth(bool Configured);
-public sealed record ChromaHealth(bool Configured, string Status, string Database, string Collection, bool CollectionExists, string? Message);
+/// <param name="Provider">Display name of the vector database, e.g. "Qdrant".</param>
+public sealed record VectorStoreHealth(bool Configured, string Status, string Provider, string Collection, bool CollectionExists, string? Message);
 
 /// <summary>Lets the frontend adapt (read-only UI, limits) without a separate build.</summary>
 public sealed record DemoHealth(bool Enabled, int MaxQuestionLength, int MaxK, int QueriesPerDayPerVisitor);
@@ -46,40 +47,41 @@ public static class ApiEndpoints
     }
 
     /// <summary>
-    /// Reports whether OpenAI/Chroma are configured and Chroma is reachable with the server's credentials.
-    /// Only booleans and status strings — never the keys.
+    /// Reports whether OpenAI/Qdrant are configured and Qdrant is reachable with the server's credentials.
+    /// Only booleans and status strings — never the keys or the cluster URL.
     /// </summary>
     internal static async Task<HealthResponse> GetHealthAsync(
-        IVectorStore vectorStore, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chromaOpts,
+        IVectorStore vectorStore, IOptions<OpenAIOptions> openAi, IOptions<QdrantOptions> vectorOptions,
         IOptions<RagOptions> ragOpts, IOptions<DemoOptions> demoOpts, CancellationToken ct)
     {
-        var c = chromaOpts.Value;
-        ChromaHealth chromaHealth;
+        const string provider = "Qdrant";
+        var q = vectorOptions.Value;
+        VectorStoreHealth storeHealth;
 
-        if (!c.IsConfigured)
+        if (!q.IsConfigured)
         {
-            chromaHealth = new ChromaHealth(false, "not-configured", c.Database, c.CollectionName, false,
-                "Chroma:ApiKey and Chroma:TenantId are not set on the server.");
+            storeHealth = new VectorStoreHealth(false, "not-configured", provider, q.CollectionName, false,
+                "Qdrant:Url and Qdrant:ApiKey are not set on the server.");
         }
         else
         {
             try
             {
-                // Looking up the collection checks connectivity, credentials, tenant and database in one call.
+                // Looking up the collection checks connectivity and credentials in one call.
                 var collection = await vectorStore.GetCollectionAsync(ct);
-                chromaHealth = new ChromaHealth(true, "connected", c.Database, c.CollectionName, collection is not null, null);
+                storeHealth = new VectorStoreHealth(true, "connected", provider, q.CollectionName, collection is not null, null);
             }
             catch (VectorStoreException ex)
             {
                 var status = ex.StatusCode is 401 or 403 ? "unauthorized" : "disconnected";
-                chromaHealth = new ChromaHealth(true, status, c.Database, c.CollectionName, false, ex.Message);
+                storeHealth = new VectorStoreHealth(true, status, provider, q.CollectionName, false, ex.Message);
             }
         }
 
-        var ok = openAi.Value.IsConfigured && chromaHealth.Status == "connected";
+        var ok = openAi.Value.IsConfigured && storeHealth.Status == "connected";
         var (maxQuestion, maxK) = QueryLimits(ragOpts.Value, demoOpts.Value);
         var demo = demoOpts.Value;
-        return new HealthResponse(ok ? "ok" : "degraded", new OpenAIHealth(openAi.Value.IsConfigured), chromaHealth,
+        return new HealthResponse(ok ? "ok" : "degraded", new OpenAIHealth(openAi.Value.IsConfigured), storeHealth,
             new DemoHealth(demo.Enabled, maxQuestion, maxK, demo.Enabled ? demo.QueriesPerDayPerVisitor : 0));
     }
 
@@ -90,15 +92,15 @@ public static class ApiEndpoints
             : (rag.MaxQuestionLength, rag.MaxK);
 
     internal static async Task<CollectionInfo> GetCollectionAsync(
-        IVectorStore vectorStore, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
+        IVectorStore vectorStore, IOptions<QdrantOptions> vectorOptions, CancellationToken ct)
     {
-        var name = chromaOpts.Value.CollectionName;
+        var name = vectorOptions.Value.CollectionName;
         var collection = await vectorStore.GetCollectionAsync(ct);
         if (collection is null) return new CollectionInfo(name, false, 0, [], null);
 
         var countTask = vectorStore.CountAsync(collection.Id, ct);
         var sources = await vectorStore.ListSourcesAsync(collection.Id, ct);
-        // The stored profile doesn't include the document list (metadata size limits); it's the collection's sources
+        // The stored profile doesn't include the document list; it's always the collection's current sources
         var profile = ProfileService.FromCollection(collection) is { } p ? p with { Documents = sources } : null;
         return new CollectionInfo(name, true, await countTask, sources, profile);
     }

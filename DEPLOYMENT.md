@@ -9,10 +9,9 @@ deployment supplies them as settings (`__` stands for `:`):
 | Setting            | Required | Example / default |
 |--------------------|----------|-------------------|
 | `OpenAI__ApiKey`   | yes      | `sk-...`          |
-| `Chroma__ApiKey`   | yes      | `ck-...`          |
-| `Chroma__TenantId` | yes      | your tenant id    |
-| `Chroma__Database` | no       | `Development` (must already exist in Chroma Cloud) |
-| `Chroma__CollectionName` | no | `knowledge-base` (created automatically on first ingest) |
+| `Qdrant__Url`      | yes      | `https://<cluster-id>.<region>.cloud.qdrant.io:6333` (REST port) |
+| `Qdrant__ApiKey`   | yes for Qdrant Cloud | your cluster's API key |
+| `Qdrant__CollectionName` | no | `knowledge-base` (created automatically on first ingest, with a `knowledge-base__meta` sidecar for the profile) |
 
 After deploying, open `/api/health`. It should show `"status":"ok"`.
 
@@ -51,14 +50,15 @@ Run in an elevated prompt, replacing `RagSite` with your site name. The values g
 ```powershell
 $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
 & $appcmd set config "RagSite" -section:system.webServer/aspNetCore /+"environmentVariables.[name='OpenAI__ApiKey',value='sk-...']" /commit:apphost
-& $appcmd set config "RagSite" -section:system.webServer/aspNetCore /+"environmentVariables.[name='Chroma__ApiKey',value='ck-...']" /commit:apphost
-& $appcmd set config "RagSite" -section:system.webServer/aspNetCore /+"environmentVariables.[name='Chroma__TenantId',value='your-tenant-id']" /commit:apphost
+& $appcmd set config "RagSite" -section:system.webServer/aspNetCore /+"environmentVariables.[name='Qdrant__Url',value='https://...:6333']" /commit:apphost
+& $appcmd set config "RagSite" -section:system.webServer/aspNetCore /+"environmentVariables.[name='Qdrant__ApiKey',value='...']" /commit:apphost
 ```
 You can also do this in IIS Manager: site → **Configuration Editor** → `system.webServer/aspNetCore`,
 choose **From: ApplicationHost.config `<location path="RagSite">`**, then edit `environmentVariables`.
 
 To change a value later, remove it and add it again (`/-"environmentVariables.[name='OpenAI__ApiKey']"`),
-then recycle the app pool.
+then recycle the app pool. The same command removes settings that are no longer used, such as
+the old `Chroma__ApiKey` and `Chroma__TenantId`.
 
 ### Publish and deploy
 On a machine with the .NET 10 SDK and Node.js:
@@ -97,7 +97,7 @@ Building with `docker build` first, as above, avoids it.
   Traefik) or your cloud platform's TLS in front. Forwarded headers are already trusted
   (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` in the Dockerfile).
 - **Managed hosting:** the same image runs on Azure Container Apps / App Service for Containers.
-  Set the three secrets as the platform's secrets/environment variables instead of `ragapi.env`.
+  Set the three settings (`OpenAI__ApiKey`, `Qdrant__Url`, `Qdrant__ApiKey`) as the platform's secrets/environment variables instead of `ragapi.env`.
 - **One replica:** upload sessions are kept in memory, so run a single container. Running several
   needs a shared session store such as Redis (swap the `ISessionStore` implementation).
 - **Logs:** `docker compose logs -f`.
@@ -111,14 +111,14 @@ A public demo should be read-only and cost-capped. Configure it entirely with se
 1. **Prepare the documents locally**, in their own collection, so everyday work never changes the demo:
    ```powershell
    cd WebAPI
-   dotnet user-secrets set "Chroma:CollectionName" "demo-kb"
+   dotnet user-secrets set "Qdrant:CollectionName" "demo-kb"
    dotnet run      # then Rebuild Collection with the demo documents (the profile is generated automatically)
-   dotnet user-secrets remove "Chroma:CollectionName"
+   dotnet user-secrets remove "Qdrant:CollectionName"
    ```
 2. **On the public host**, set:
    ```
    Demo__Enabled          = true
-   Chroma__CollectionName = demo-kb
+   Qdrant__CollectionName = demo-kb
    OpenAI__ApiKey         = <key from a separate OpenAI project with a monthly budget limit>
    ```
    Optional limits (defaults shown): `Demo__QueriesPerMinutePerVisitor=10`, `Demo__QueriesPerDayPerVisitor=50`,
@@ -127,7 +127,7 @@ A public demo should be read-only and cost-capped. Configure it entirely with se
    so per-visitor limits see real client IPs (the Docker image already sets it).
 
 To update the demo content safely, load the new documents into another collection (e.g. `demo-kb-v2`),
-test it locally, then switch `Chroma__CollectionName` on the host and restart.
+test it locally, then switch `Qdrant__CollectionName` on the host and restart.
 
 The OpenAI budget limit is the final safety net: per-visitor limits can be dodged with many IPs,
 but the daily cap and the budget limit bound the cost.

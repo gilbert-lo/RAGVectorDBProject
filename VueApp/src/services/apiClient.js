@@ -1,7 +1,7 @@
 /**
  * Client for the .NET RAG API (same origin: /api/*).
  * In development Vite proxies /api to the API (see vite.config.js).
- * All OpenAI / Chroma credentials live on the server; the browser never sees them.
+ * All OpenAI / Qdrant credentials live on the server; the browser never sees them.
  * Errors are thrown as ApiError with a user-readable message taken from ProblemDetails.
  */
 
@@ -105,8 +105,8 @@ export const api = {
   /**
    * @returns {Promise<{ status: 'ok'|'degraded',
    *   openAi: { configured: boolean },
-   *   chroma: { configured: boolean, status: 'connected'|'unauthorized'|'disconnected'|'not-configured',
-   *             database: string, collection: string, collectionExists: boolean, message: string|null } }>}
+   *   vectorStore: { configured: boolean, status: 'connected'|'unauthorized'|'disconnected'|'not-configured',
+   *                  provider: string, collection: string, collectionExists: boolean, message: string|null } }>}
    */
   health: () => request('GET', '/health'),
 
