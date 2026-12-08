@@ -27,35 +27,17 @@ public class HybridRetrieverTests
     }
 
     [Fact]
-    public void BuildRegexPattern_IsCaseInsensitive_LongestTermsFirst()
+    public void SelectKeywordTerms_LongestFirst_StableForTies()
     {
-        Assert.Equal("(?i)(?:deductible|home|car)", HybridRetriever.BuildRegexPattern(["home", "deductible", "car"]));
+        Assert.Equal(["deductible", "home", "fire", "car"], HybridRetriever.SelectKeywordTerms(["home", "deductible", "fire", "car"]));
     }
 
     [Fact]
-    public void BuildRegexPattern_CapsTermCount()
+    public void SelectKeywordTerms_CapsTermCount()
     {
         var terms = Enumerable.Range(0, 40).Select(i => $"term{i:D2}").ToList();
 
-        var pattern = HybridRetriever.BuildRegexPattern(terms);
-
-        Assert.Equal(HybridRetriever.MaxRegexTerms, pattern.Count(c => c == '|') + 1);
-    }
-
-    [Fact]
-    public void BuildContainsNeedles_StaysWithinPredicateQuota_PreferringLongTerms()
-    {
-        // The real failing case: 4 terms × 3 variants = 12 predicates > quota of 8
-        var needles = HybridRetriever.BuildContainsNeedles(["covered", "flood", "damage", "policy"], 8);
-
-        Assert.Equal(8, needles.Count);
-        Assert.Equal(["covered", "Covered", "damage", "Damage", "policy", "Policy", "flood", "Flood"], needles);
-    }
-
-    [Fact]
-    public void BuildContainsNeedles_SmallQuota_KeepsMostSpecificTerm()
-    {
-        Assert.Equal(["deductible", "Deductible"], HybridRetriever.BuildContainsNeedles(["car", "deductible"], 2));
+        Assert.Equal(HybridRetriever.MaxKeywordTerms, HybridRetriever.SelectKeywordTerms(terms).Count);
     }
 
     [Fact]
@@ -71,71 +53,33 @@ public class HybridRetrieverTests
     // ─── Retrieval behaviour ─────────────────────────────────────────────────
 
     [Fact]
-    public async Task Retrieve_UsesSingleRegexPredicate_AndMergesResults()
+    public async Task Retrieve_SendsSelectedTerms_AndMergesResults()
     {
-        var chroma = new FakeChroma
+        var store = new FakeStore
         {
             Semantic = [Chunk("1", "semantic hit")],
             Keyword = [Chunk("2", "keyword hit"), Chunk("1b", "semantic hit")]
         };
 
-        var result = await Create(chroma).RetrieveAsync("collision deductible amount", 4, CancellationToken.None);
+        var result = await Create(store).RetrieveAsync("collision deductible amount", 4, CancellationToken.None);
 
         Assert.Equal(["semantic hit", "keyword hit"], result.Select(c => c.PageContent));
-        Assert.Equal(4, chroma.LastQueryN);
-        var filter = Assert.Single(chroma.Filters);
-        Assert.Equal("""{"$regex":"(?i)(?:deductible|collision|amount)"}""", filter);
-    }
-
-    [Fact]
-    public async Task Retrieve_RegexRejected_FallsBackToCappedContains_AndRemembers()
-    {
-        var chroma = new FakeChroma
-        {
-            RejectRegex = new VectorStoreException("Chroma get failed (400): unknown operator $regex", 400),
-            Keyword = [Chunk("2", "keyword hit")]
-        };
-        var state = new KeywordSearchState();
-        var retriever = Create(chroma, state);
-
-        var result = await retriever.RetrieveAsync("is flood damage covered by my policy", 4, CancellationToken.None);
-
-        Assert.Equal(["keyword hit"], result.Select(c => c.PageContent));
-        Assert.True(state.RegexUnsupported);
-        Assert.Equal(2, chroma.Filters.Count);
-        using var contains = JsonDocument.Parse(chroma.Filters[1]);
-        Assert.Equal(8, contains.RootElement.GetProperty("$or").GetArrayLength());
-
-        // Next question skips the regex attempt
-        chroma.Filters.Clear();
-        await retriever.RetrieveAsync("flood", 4, CancellationToken.None);
-        Assert.DoesNotContain("$regex", Assert.Single(chroma.Filters));
-    }
-
-    [Fact]
-    public async Task Retrieve_RegexQuotaError_DoesNotDisableRegex()
-    {
-        var chroma = new FakeChroma
-        {
-            RejectRegex = new VectorStoreException("Quota exceeded: 'Number of where document predicates'", 422)
-        };
-        var state = new KeywordSearchState();
-
-        await Create(chroma, state).RetrieveAsync("flood damage", 4, CancellationToken.None);
-
-        Assert.False(state.RegexUnsupported);
+        Assert.Equal(4, store.LastQueryN);
+        var (terms, limit) = Assert.Single(store.KeywordCalls);
+        Assert.Equal(["deductible", "collision", "amount"], terms);
+        Assert.Equal(4, limit);
     }
 
     [Fact]
     public async Task Retrieve_KeywordSearchFails_StillReturnsSemanticResults()
     {
-        var chroma = new FakeChroma
+        var store = new FakeStore
         {
             Semantic = [Chunk("1", "semantic hit")],
-            RejectAllFilters = new VectorStoreException("Quota exceeded: 'Number of where document predicates'", 422)
+            KeywordFailure = new VectorStoreException("Qdrant get failed (400): bad filter", 400)
         };
 
-        var result = await Create(chroma).RetrieveAsync("collision deductible amount coverage", 4, CancellationToken.None);
+        var result = await Create(store).RetrieveAsync("collision deductible amount coverage", 4, CancellationToken.None);
 
         Assert.Equal(["semantic hit"], result.Select(c => c.PageContent));
     }
@@ -143,39 +87,37 @@ public class HybridRetrieverTests
     [Fact]
     public async Task Retrieve_OnlyStopWords_SkipsKeywordSearch()
     {
-        var chroma = new FakeChroma { Semantic = [Chunk("1", "semantic hit")] };
+        var store = new FakeStore { Semantic = [Chunk("1", "semantic hit")] };
 
-        await Create(chroma).RetrieveAsync("what is the", 4, CancellationToken.None);
+        await Create(store).RetrieveAsync("what is the", 4, CancellationToken.None);
 
-        Assert.Empty(chroma.Filters);
+        Assert.Empty(store.KeywordCalls);
     }
 
     [Fact]
     public async Task Retrieve_ThrowsWhenCollectionMissing()
     {
-        var retriever = Create(new FakeChroma { Collection = null });
+        var retriever = Create(new FakeStore { Collection = null });
 
         await Assert.ThrowsAsync<CollectionNotFoundException>(
             () => retriever.RetrieveAsync("anything", 4, CancellationToken.None));
     }
 
-    private static HybridRetriever Create(FakeChroma chroma, KeywordSearchState? state = null) =>
-        new(chroma, new FakeEmbeddings(),
-            Microsoft.Extensions.Options.Options.Create(new ChromaOptions { MaxWhereDocumentPredicates = 8 }),
-            state ?? new KeywordSearchState(),
+    private static HybridRetriever Create(FakeStore store) =>
+        new(store, new FakeEmbeddings(),
+            Microsoft.Extensions.Options.Options.Create(new ChromaOptions()),
             NullLogger<HybridRetriever>.Instance);
 
-    internal sealed class FakeChroma : IVectorStore
+    internal sealed class FakeStore : IVectorStore
     {
         public VectorCollection? Collection { get; init; } = new("col-1", "knowledge-base");
         public IReadOnlyList<ChunkRecord> Semantic { get; init; } = [];
         public IReadOnlyList<ChunkRecord> Keyword { get; init; } = [];
-        public VectorStoreException? RejectRegex { get; init; }
-        public VectorStoreException? RejectAllFilters { get; init; }
+        public VectorStoreException? KeywordFailure { get; init; }
         public int LastQueryN { get; private set; }
 
-        /// <summary>Every where_document filter received, as JSON.</summary>
-        public List<string> Filters { get; } = [];
+        /// <summary>Every keyword search received: terms and limit.</summary>
+        public List<(IReadOnlyList<string> Terms, int Limit)> KeywordCalls { get; } = [];
 
         public Task<VectorCollection?> GetCollectionAsync(CancellationToken ct) => Task.FromResult(Collection);
         public Task<int> CountAsync(string collectionId, CancellationToken ct) => Task.FromResult(Semantic.Count);
@@ -186,13 +128,10 @@ public class HybridRetrieverTests
             return Task.FromResult(Semantic);
         }
 
-        public Task<IReadOnlyList<ChunkRecord>> GetByDocumentFilterAsync(string collectionId, object whereDocument, int limit, CancellationToken ct)
+        public Task<IReadOnlyList<ChunkRecord>> KeywordSearchAsync(string collectionId, IReadOnlyList<string> terms, int limit, CancellationToken ct)
         {
-            var json = JsonSerializer.Serialize(whereDocument);
-            lock (Filters) Filters.Add(json);
-
-            if (RejectAllFilters is not null) throw RejectAllFilters;
-            if (RejectRegex is not null && json.Contains("$regex")) throw RejectRegex;
+            lock (KeywordCalls) KeywordCalls.Add((terms, limit));
+            if (KeywordFailure is not null) throw KeywordFailure;
             return Task.FromResult(Keyword);
         }
 

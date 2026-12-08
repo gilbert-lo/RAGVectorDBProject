@@ -53,7 +53,7 @@ public sealed class FakeChat : IChatService
     }
 }
 
-/// <summary>In-memory stand-in for Chroma that records what was written and deleted.</summary>
+/// <summary>In-memory stand-in for the vector store that records what was written and deleted.</summary>
 public sealed class InMemoryVectorStore : IVectorStore
 {
     private readonly Lock _gate = new();
@@ -167,32 +167,18 @@ public sealed class InMemoryVectorStore : IVectorStore
     public Task<IReadOnlyList<ChunkRecord>> QueryAsync(string collectionId, float[] embedding, int nResults, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ChunkRecord>>(Records.Take(nResults).Select(ToChunk).ToList());
 
-    /// <summary>Evaluates the subset of where_document the app uses: $contains, $or, $regex.</summary>
-    public Task<IReadOnlyList<ChunkRecord>> GetByDocumentFilterAsync(string collectionId, object whereDocument, int limit, CancellationToken ct)
-    {
-        using var filter = JsonDocument.Parse(JsonSerializer.Serialize(whereDocument));
-        var root = filter.RootElement.Clone();
-        return Task.FromResult<IReadOnlyList<ChunkRecord>>(Records
-            .Where(r => Matches(root, r.Document))
-            .Take(limit).Select(ToChunk).ToList());
-    }
+    /// <summary>Records each call's terms; matches case-insensitive substrings.</summary>
+    public List<IReadOnlyList<string>> KeywordSearches { get; } = [];
 
-    private static bool Matches(JsonElement filter, string text)
+    public Task<IReadOnlyList<ChunkRecord>> KeywordSearchAsync(string collectionId, IReadOnlyList<string> terms, int limit, CancellationToken ct)
     {
-        if (filter.TryGetProperty("$contains", out var c)) return text.Contains(c.GetString()!, StringComparison.Ordinal);
-        if (filter.TryGetProperty("$or", out var or)) return or.EnumerateArray().Any(f => Matches(f, text));
-        if (filter.TryGetProperty("$regex", out var rx))
+        lock (_gate)
         {
-            var pattern = rx.GetString()!;
-            var options = System.Text.RegularExpressions.RegexOptions.None;
-            if (pattern.StartsWith("(?i)", StringComparison.Ordinal))
-            {
-                pattern = pattern[4..];
-                options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
-            }
-            return System.Text.RegularExpressions.Regex.IsMatch(text, pattern, options);
+            KeywordSearches.Add(terms);
+            return Task.FromResult<IReadOnlyList<ChunkRecord>>(Records
+                .Where(r => terms.Any(t => r.Document.Contains(t, StringComparison.OrdinalIgnoreCase)))
+                .Take(limit).Select(ToChunk).ToList());
         }
-        throw new NotSupportedException($"Filter not supported by InMemoryVectorStore: {filter}");
     }
 
     private static ChunkRecord ToChunk(VectorRecord r) => new(r.Id, r.Document,

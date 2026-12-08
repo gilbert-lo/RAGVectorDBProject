@@ -15,10 +15,11 @@ public interface IVectorStore
     Task<IReadOnlyList<ChunkRecord>> QueryAsync(string collectionId, float[] embedding, int nResults, CancellationToken ct);
 
     /// <summary>
-    /// Full-text search: chunks matching a <c>where_document</c> filter (see <c>WebAPI.Chroma.WhereDocument</c>).
-    /// Chroma Cloud limits how many predicates one filter may contain (8 on the default quota).
+    /// Full-text search: up to <paramref name="limit"/> chunks whose text contains any of <paramref name="terms"/>,
+    /// ignoring case. Terms are lowercase words (letters/digits). Each store decides how exactly it matches
+    /// (substring or whole word); results are unordered.
     /// </summary>
-    Task<IReadOnlyList<ChunkRecord>> GetByDocumentFilterAsync(string collectionId, object whereDocument, int limit, CancellationToken ct);
+    Task<IReadOnlyList<ChunkRecord>> KeywordSearchAsync(string collectionId, IReadOnlyList<string> terms, int limit, CancellationToken ct);
 
     /// <summary>Distinct <c>metadata.source</c> values across the collection.</summary>
     Task<IReadOnlyList<string>> ListSourcesAsync(string collectionId, CancellationToken ct);

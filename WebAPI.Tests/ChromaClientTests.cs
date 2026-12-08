@@ -89,45 +89,41 @@ public class ChromaClientTests
     }
 
     [Fact]
-    public async Task GetByDocumentFilter_SendsFilterAndLimit_AndParsesRows()
+    public async Task KeywordSearch_SendsOneRegexPredicateAndLimit_AndParsesRows()
     {
         var (client, handler) = Create((_, _) => Json("""{"ids":["a"],"documents":["text a"],"metadatas":[{"source":"x.pdf"}]}"""));
 
-        var rows = await client.GetByDocumentFilterAsync("col-1", WhereDocument.ContainsAny(["home", "Home"]), 5, CancellationToken.None);
+        var rows = await client.KeywordSearchAsync("col-1", ["deductible", "home"], 5, CancellationToken.None);
 
         Assert.Equal("x.pdf", Assert.Single(rows).Source);
         using var body = JsonDocument.Parse(handler.Requests.Single().Body);
-        var or = body.RootElement.GetProperty("where_document").GetProperty("$or");
-        Assert.Equal("Home", or[1].GetProperty("$contains").GetString());
+        Assert.Equal("(?i)(?:deductible|home)", body.RootElement.GetProperty("where_document").GetProperty("$regex").GetString());
         Assert.Equal(5, body.RootElement.GetProperty("limit").GetInt32());
         Assert.False(body.RootElement.TryGetProperty("where", out _));
         Assert.EndsWith("/collections/col-1/get", handler.Requests.Single().Path);
     }
 
     [Fact]
-    public async Task GetByDocumentFilter_QuotaError_ThrowsVectorStoreExceptionWithStatus()
+    public async Task KeywordSearch_NoTerms_SendsNothing()
+    {
+        var (client, handler) = Create((_, _) => Json("{}"));
+
+        Assert.Empty(await client.KeywordSearchAsync("col-1", [], 5, CancellationToken.None));
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task KeywordSearch_QuotaError_ThrowsVectorStoreExceptionWithStatus()
     {
         var (client, _) = Create((_, _) => Json(
             """{"error":"ChromaError","message":"Quota exceeded: 'Number of where document predicates'"}""",
             HttpStatusCode.UnprocessableEntity));
 
         var ex = await Assert.ThrowsAsync<VectorStoreException>(() =>
-            client.GetByDocumentFilterAsync("col-1", WhereDocument.Regex("(?i)x"), 5, CancellationToken.None));
+            client.KeywordSearchAsync("col-1", ["x"], 5, CancellationToken.None));
 
         Assert.Equal(422, ex.StatusCode);
         Assert.Contains("Quota exceeded", ex.Message);
-    }
-
-    [Fact]
-    public void WhereDocument_SingleNeedle_HasNoOr()
-    {
-        Assert.Equal("""{"$contains":"home"}""", JsonSerializer.Serialize(WhereDocument.ContainsAny(["home"])));
-    }
-
-    [Fact]
-    public void WhereDocument_Regex_IsOnePredicate()
-    {
-        Assert.Equal("""{"$regex":"(?i)(?:a|b)"}""", JsonSerializer.Serialize(WhereDocument.Regex("(?i)(?:a|b)")));
     }
 
     [Fact]

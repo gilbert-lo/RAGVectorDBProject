@@ -62,12 +62,14 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
             .ToList();
     }
 
-    public async Task<IReadOnlyList<ChunkRecord>> GetByDocumentFilterAsync(
-        string collectionId, object whereDocument, int limit, CancellationToken ct)
+    /// <summary>One case-insensitive <c>$regex</c> predicate, so it fits Chroma Cloud's predicate quota.</summary>
+    public async Task<IReadOnlyList<ChunkRecord>> KeywordSearchAsync(
+        string collectionId, IReadOnlyList<string> terms, int limit, CancellationToken ct)
     {
+        if (terms.Count == 0) return [];
         var data = await GetAsync(collectionId, new ChromaGetRequest
         {
-            WhereDocument = whereDocument,
+            WhereDocument = WhereDocument.AnyTerm(terms),
             Limit = limit,
             Include = ["documents", "metadatas"]
         }, ct);

@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
 using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
@@ -13,16 +12,7 @@ public interface IRetriever
 }
 
 /// <summary>
-/// Remembers (per process) that this Chroma deployment rejected <c>$regex</c>,
-/// so keyword search doesn't retry a failing request on every question.
-/// </summary>
-public sealed class KeywordSearchState
-{
-    public volatile bool RegexUnsupported;
-}
-
-/// <summary>
-/// Semantic search (Chroma nearest neighbours) plus keyword search (Chroma full-text filter).
+/// Semantic search (nearest neighbours) plus keyword search (full-text filter in the vector store).
 /// Semantic finds conceptually related chunks; keyword finds exact terms such as names, amounts, dates.
 /// Keyword search runs against the whole collection, so it also works after "Load existing collection".
 ///
@@ -33,11 +23,10 @@ public sealed partial class HybridRetriever(
     IVectorStore vectorStore,
     IEmbeddingService embeddings,
     IOptions<ChromaOptions> chromaOptions,
-    KeywordSearchState keywordState,
     ILogger<HybridRetriever> logger) : IRetriever
 {
-    /// <summary>Keeps the regex short for very long questions; longest (most specific) terms win.</summary>
-    internal const int MaxRegexTerms = 16;
+    /// <summary>Keeps the keyword filter small for very long questions; longest (most specific) terms win.</summary>
+    internal const int MaxKeywordTerms = 16;
 
     public async Task<IReadOnlyList<ChunkRecord>> RetrieveAsync(string query, int k, CancellationToken ct)
     {
@@ -45,7 +34,7 @@ public sealed partial class HybridRetriever(
                          ?? throw new CollectionNotFoundException(chromaOptions.Value.CollectionName);
 
         // Embedding + keyword search are independent, so run them together.
-        var keywordTask = KeywordSearchAsync(collection.Id, ExtractTerms(query), k, ct);
+        var keywordTask = KeywordSearchAsync(collection.Id, SelectKeywordTerms(ExtractTerms(query)), k, ct);
         var vector = await embeddings.EmbedAsync(query, ct);
         var semantic = await vectorStore.QueryAsync(collection.Id, vector, k, ct);
         var keyword = await keywordTask;
@@ -56,35 +45,13 @@ public sealed partial class HybridRetriever(
         return merged;
     }
 
-    /// <summary>
-    /// 1. One case-insensitive <c>$regex</c> predicate (fits any predicate quota).
-    /// 2. If Chroma rejects regex: <c>$contains</c> lower/Title variants, capped to the predicate quota.
-    /// 3. If that fails too: no keyword results (semantic results still answer the question).
-    /// </summary>
     private async Task<IReadOnlyList<ChunkRecord>> KeywordSearchAsync(
         string collectionId, IReadOnlyList<string> terms, int k, CancellationToken ct)
     {
         if (terms.Count == 0) return [];
-
         try
         {
-            if (!keywordState.RegexUnsupported)
-            {
-                try
-                {
-                    return await vectorStore.GetByDocumentFilterAsync(collectionId, WhereDocument.Regex(BuildRegexPattern(terms)), k, ct);
-                }
-                catch (VectorStoreException ex) when (ex.StatusCode is 400 or 422)
-                {
-                    // A quota error is about this request; anything else means regex isn't supported here
-                    if (!ex.Message.Contains("quota", StringComparison.OrdinalIgnoreCase))
-                        keywordState.RegexUnsupported = true;
-                    logger.LogWarning("Keyword $regex search rejected, falling back to $contains: {Message}", ex.Message);
-                }
-            }
-
-            var needles = BuildContainsNeedles(terms, chromaOptions.Value.MaxWhereDocumentPredicates);
-            return await vectorStore.GetByDocumentFilterAsync(collectionId, WhereDocument.ContainsAny(needles), k, ct);
+            return await vectorStore.KeywordSearchAsync(collectionId, terms, k, ct);
         }
         catch (VectorStoreException ex)
         {
@@ -109,27 +76,12 @@ public sealed partial class HybridRetriever(
             .Distinct()
             .ToList();
 
-    /// <summary>Longest terms first: they are the most specific, so they're kept when a cap applies.</summary>
-    private static IEnumerable<string> BySpecificity(IReadOnlyList<string> terms) =>
-        terms.OrderByDescending(t => t.Length); // OrderBy is stable, so ties keep question order
-
     /// <summary>
-    /// Case-insensitive "contains any term" pattern, e.g. <c>(?i)(?:deductible|collision)</c>.
-    /// Terms are word characters only, so escaping is a no-op safety net.
+    /// Longest terms first (they are the most specific), capped at <see cref="MaxKeywordTerms"/>.
+    /// OrderBy is stable, so ties keep question order.
     /// </summary>
-    public static string BuildRegexPattern(IReadOnlyList<string> terms) =>
-        "(?i)(?:" + string.Join("|", BySpecificity(terms).Take(MaxRegexTerms).Select(Regex.Escape)) + ")";
-
-    /// <summary>
-    /// <c>$contains</c> is case-sensitive, so use lower + Title variants of each term, most specific
-    /// terms first, stopping at the predicate quota (one predicate per needle).
-    /// </summary>
-    public static IReadOnlyList<string> BuildContainsNeedles(IReadOnlyList<string> terms, int maxPredicates) =>
-        BySpecificity(terms)
-            .SelectMany(t => new[] { t, char.ToUpperInvariant(t[0]) + t[1..] })
-            .Distinct(StringComparer.Ordinal)
-            .Take(Math.Max(1, maxPredicates))
-            .ToList();
+    public static IReadOnlyList<string> SelectKeywordTerms(IReadOnlyList<string> terms) =>
+        terms.OrderByDescending(t => t.Length).Take(MaxKeywordTerms).ToList();
 
     /// <summary>Semantic results first, then keyword-only extras, de-duplicated by text.</summary>
     public static IReadOnlyList<ChunkRecord> Merge(IReadOnlyList<ChunkRecord> semantic, IReadOnlyList<ChunkRecord> keyword)

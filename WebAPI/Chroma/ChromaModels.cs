@@ -6,22 +6,16 @@ namespace WebAPI.Chroma;
 /// <summary>Builders for Chroma <c>where_document</c> filters.</summary>
 public static class WhereDocument
 {
-    /// <summary>Text contains any of the needles (case-sensitive). One predicate per needle.</summary>
-    public static Dictionary<string, object> ContainsAny(IReadOnlyList<string> needles)
+    /// <summary>Text contains any of the terms, ignoring case, e.g. <c>(?i)(?:deductible|collision)</c>. One predicate.</summary>
+    public static Dictionary<string, object> AnyTerm(IReadOnlyList<string> terms)
     {
-        if (needles.Count == 0) throw new ArgumentException("At least one needle is required.", nameof(needles));
-
-        // Chroma requires at least two operands for $or, so a single needle is sent bare
-        return needles.Count == 1
-            ? new Dictionary<string, object> { ["$contains"] = needles[0] }
-            : new Dictionary<string, object>
-            {
-                ["$or"] = needles.Select(n => new Dictionary<string, object> { ["$contains"] = n }).ToArray()
-            };
+        if (terms.Count == 0) throw new ArgumentException("At least one term is required.", nameof(terms));
+        return new() { ["$regex"] = BuildPattern(terms) };
     }
 
-    /// <summary>Text matches a regular expression (Rust regex syntax). Counts as a single predicate.</summary>
-    public static Dictionary<string, object> Regex(string pattern) => new() { ["$regex"] = pattern };
+    /// <summary>Rust regex syntax. Terms are word characters, so escaping is a no-op safety net.</summary>
+    public static string BuildPattern(IReadOnlyList<string> terms) =>
+        "(?i)(?:" + string.Join("|", terms.Select(System.Text.RegularExpressions.Regex.Escape)) + ")";
 }
 
 // ─── Wire formats for the Chroma v2 REST API ────────────────────────────────

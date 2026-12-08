@@ -31,13 +31,25 @@ public sealed class ChromaOptions
     public string Database { get; set; } = "Development";
     public string CollectionName { get; set; } = "knowledge-base";
 
-    /// <summary>
-    /// Chroma Cloud quota "Number of where document predicates" (8 by default).
-    /// Raise it only if Chroma has raised the quota for your tenant.
-    /// </summary>
-    public int MaxWhereDocumentPredicates { get; set; } = 8;
-
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(TenantId);
+}
+
+/// <summary>
+/// Qdrant settings (Qdrant Cloud or self-hosted). ApiKey is a secret; it may be empty for a local Qdrant without auth.
+/// </summary>
+public sealed class QdrantOptions
+{
+    public const string Section = "Qdrant";
+
+    /// <summary>REST endpoint, e.g. https://&lt;cluster-id&gt;.&lt;region&gt;.cloud.qdrant.io:6333 or http://localhost:6333.</summary>
+    public string Url { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+    public string CollectionName { get; set; } = "knowledge-base";
+
+    /// <summary>Must match OpenAI:EmbeddingModel (text-embedding-3-large = 3072). Used when the collection is created.</summary>
+    public int VectorSize { get; set; } = 3072;
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(Url);
 }
 
 /// <summary>Upload, chunking and embedding limits.</summary>

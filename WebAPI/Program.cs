@@ -51,7 +51,6 @@ builder.Services.AddHttpClient<IVectorStore, ChromaClient>((sp, http) =>
 // ─── OpenAI + RAG ───────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IEmbeddingService, OpenAIEmbeddingService>();
 builder.Services.AddSingleton<IChatService, OpenAIChatService>();
-builder.Services.AddSingleton<KeywordSearchState>();
 builder.Services.AddScoped<IRetriever, HybridRetriever>();
 builder.Services.AddScoped<IRagService, RagService>();
 builder.Services.AddSingleton<ProfileCache>();
