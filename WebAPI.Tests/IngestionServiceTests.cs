@@ -11,7 +11,7 @@ public class IngestionServiceTests
     private static TextChunk Chunk(string source, string text) =>
         new(text, new Dictionary<string, object> { ["source"] = source, ["locFrom"] = 1, ["locTo"] = 1 });
 
-    private static (IngestionService service, FakeEmbeddings embeddings) Create(InMemoryChroma chroma, int batchSize = 2)
+    private static (IngestionService service, FakeEmbeddings embeddings) Create(InMemoryVectorStore chroma, int batchSize = 2)
     {
         var embeddings = new FakeEmbeddings();
         var service = new IngestionService(chroma, embeddings,
@@ -23,7 +23,7 @@ public class IngestionServiceTests
     [Fact]
     public async Task Replace_DeletesCollection_ThenEmbedsInBatches_ReportingProgress()
     {
-        var chroma = new InMemoryChroma().WithExisting(("old.pdf", "old text"));
+        var chroma = new InMemoryVectorStore().WithExisting(("old.pdf", "old text"));
         var (service, embeddings) = Create(chroma, batchSize: 2);
         var progress = new List<IngestProgress>();
         var chunks = new[] { Chunk("a.pdf", "a1"), Chunk("a.pdf", "a2"), Chunk("b.txt", "b1") };
@@ -42,7 +42,7 @@ public class IngestionServiceTests
     [Fact]
     public async Task Replace_StoresTextMetadataAndVectors()
     {
-        var chroma = new InMemoryChroma();
+        var chroma = new InMemoryVectorStore();
         var (service, _) = Create(chroma);
 
         await service.IngestAsync([Chunk("a.pdf", "hello")], IngestMode.Replace, _ => Task.CompletedTask, CancellationToken.None);
@@ -57,7 +57,7 @@ public class IngestionServiceTests
     [Fact]
     public async Task Append_ReplacesReuploadedSources_AndKeepsOthers()
     {
-        var chroma = new InMemoryChroma().WithExisting(("keep.pdf", "keep me"), ("update.docx", "old version"));
+        var chroma = new InMemoryVectorStore().WithExisting(("keep.pdf", "keep me"), ("update.docx", "old version"));
         var (service, _) = Create(chroma);
         var chunks = new[] { Chunk("update.docx", "new version"), Chunk("new.txt", "brand new") };
 
@@ -72,7 +72,7 @@ public class IngestionServiceTests
     [Fact]
     public async Task Append_CreatesCollectionWhenMissing()
     {
-        var chroma = new InMemoryChroma();
+        var chroma = new InMemoryVectorStore();
         var (service, _) = Create(chroma);
 
         var result = await service.IngestAsync([Chunk("a.pdf", "x")], IngestMode.Append, _ => Task.CompletedTask, CancellationToken.None);
@@ -84,7 +84,7 @@ public class IngestionServiceTests
     [Fact]
     public async Task NoChunks_Throws()
     {
-        var (service, _) = Create(new InMemoryChroma());
+        var (service, _) = Create(new InMemoryVectorStore());
 
         await Assert.ThrowsAsync<InvalidRequestException>(
             () => service.IngestAsync([], IngestMode.Replace, _ => Task.CompletedTask, CancellationToken.None));

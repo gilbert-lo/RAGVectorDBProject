@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 
@@ -49,11 +50,11 @@ public class ChromaClientTests
     }
 
     [Fact]
-    public async Task GetCollection_Unauthorized_ThrowsChromaExceptionWithStatus()
+    public async Task GetCollection_Unauthorized_ThrowsVectorStoreExceptionWithStatus()
     {
         var (client, _) = Create((_, _) => Json("{}", HttpStatusCode.Unauthorized));
 
-        var ex = await Assert.ThrowsAsync<ChromaException>(() => client.GetCollectionAsync(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<VectorStoreException>(() => client.GetCollectionAsync(CancellationToken.None));
         Assert.Equal(401, ex.StatusCode);
     }
 
@@ -104,13 +105,13 @@ public class ChromaClientTests
     }
 
     [Fact]
-    public async Task GetByDocumentFilter_QuotaError_ThrowsChromaExceptionWithStatus()
+    public async Task GetByDocumentFilter_QuotaError_ThrowsVectorStoreExceptionWithStatus()
     {
         var (client, _) = Create((_, _) => Json(
             """{"error":"ChromaError","message":"Quota exceeded: 'Number of where document predicates'"}""",
             HttpStatusCode.UnprocessableEntity));
 
-        var ex = await Assert.ThrowsAsync<ChromaException>(() =>
+        var ex = await Assert.ThrowsAsync<VectorStoreException>(() =>
             client.GetByDocumentFilterAsync("col-1", WhereDocument.Regex("(?i)x"), 5, CancellationToken.None));
 
         Assert.Equal(422, ex.StatusCode);

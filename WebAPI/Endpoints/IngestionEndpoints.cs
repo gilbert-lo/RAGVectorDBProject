@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Demo;
 using WebAPI.Errors;
 using WebAPI.Ingestion;
@@ -190,26 +190,26 @@ public static class IngestionEndpoints
 
     /// <summary>DELETE /api/collection/sources?source=file.pdf — remove one document's vectors, then refresh the profile.</summary>
     internal static async Task<IResult> DeleteSourceAsync(
-        string? source, IChromaClient chroma, IProfileService profiles, CollectionWriteLock writeLock,
+        string? source, IVectorStore vectorStore, IProfileService profiles, CollectionWriteLock writeLock,
         IOptions<ChromaOptions> chromaOpts, ILogger<IngestRequest> logger, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(source)) throw new InvalidRequestException("A source file name is required.");
 
         using var writeSlot = writeLock.Acquire();
-        var collection = await chroma.GetCollectionAsync(ct)
+        var collection = await vectorStore.GetCollectionAsync(ct)
                          ?? throw new CollectionNotFoundException(chromaOpts.Value.CollectionName);
-        await chroma.DeleteBySourceAsync(collection.Id, source, ct);
-        var count = await chroma.CountAsync(collection.Id, ct);
+        await vectorStore.DeleteBySourceAsync(collection.Id, source, ct);
+        var count = await vectorStore.CountAsync(collection.Id, ct);
         var (profile, profileWarning) = await TryRegenerateProfileAsync(profiles, logger, ct);
         return Results.Ok(new { deleted = source, count, profile, profileWarning });
     }
 
     /// <summary>DELETE /api/collection — remove the whole collection (and with it, its profile).</summary>
     internal static async Task<IResult> DeleteCollectionAsync(
-        IChromaClient chroma, IProfileService profiles, CollectionWriteLock writeLock, CancellationToken ct)
+        IVectorStore vectorStore, IProfileService profiles, CollectionWriteLock writeLock, CancellationToken ct)
     {
         using var writeSlot = writeLock.Acquire();
-        await chroma.DeleteCollectionAsync(ct);
+        await vectorStore.DeleteCollectionAsync(ct);
         profiles.Invalidate();
         return Results.NoContent();
     }
@@ -228,7 +228,7 @@ public static class IngestionEndpoints
         catch (InvalidOperationException ex)
         {
             // The model's reply couldn't be used — report it like an upstream failure
-            throw new ChromaException($"The profile could not be generated: {ex.Message} Please try again.");
+            throw new VectorStoreException($"The profile could not be generated: {ex.Message} Please try again.");
         }
     }
 

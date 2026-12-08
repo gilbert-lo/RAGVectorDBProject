@@ -1,7 +1,7 @@
 using System.ClientModel;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Options;
 using WebAPI.Services;
 using MsOptions = Microsoft.Extensions.Options.Options;

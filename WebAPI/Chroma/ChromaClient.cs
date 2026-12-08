@@ -4,50 +4,15 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using WebAPI.Errors;
 using WebAPI.Options;
+using WebAPI.VectorStore;
 
 namespace WebAPI.Chroma;
-
-public interface IChromaClient
-{
-    /// <summary>Returns the configured collection, or null when it does not exist.</summary>
-    Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct);
-
-    Task<int> CountAsync(string collectionId, CancellationToken ct);
-
-    /// <summary>Nearest-neighbour search by embedding.</summary>
-    Task<IReadOnlyList<ChunkRecord>> QueryAsync(string collectionId, float[] embedding, int nResults, CancellationToken ct);
-
-    /// <summary>
-    /// Full-text search: chunks matching a <c>where_document</c> filter (see <see cref="WhereDocument"/>).
-    /// Chroma Cloud limits how many predicates one filter may contain (8 on the default quota).
-    /// </summary>
-    Task<IReadOnlyList<ChunkRecord>> GetByDocumentFilterAsync(string collectionId, object whereDocument, int limit, CancellationToken ct);
-
-    /// <summary>Distinct <c>metadata.source</c> values across the collection.</summary>
-    Task<IReadOnlyList<string>> ListSourcesAsync(string collectionId, CancellationToken ct);
-
-    Task<ChromaCollection> GetOrCreateCollectionAsync(CancellationToken ct);
-
-    /// <summary>Deletes the configured collection. Returns false if it didn't exist.</summary>
-    Task<bool> DeleteCollectionAsync(CancellationToken ct);
-
-    Task AddAsync(string collectionId, IReadOnlyList<ChromaRecord> records, CancellationToken ct);
-
-    /// <summary>Deletes every record whose <c>metadata.source</c> equals <paramref name="source"/>.</summary>
-    Task DeleteBySourceAsync(string collectionId, string source, CancellationToken ct);
-
-    /// <summary>Up to <paramref name="limit"/> chunks of one source document (used to sample documents for the profile).</summary>
-    Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct);
-
-    /// <summary>Sets the collection's metadata (flat scalar values).</summary>
-    Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct);
-}
 
 /// <summary>
 /// Thin typed client over the Chroma v2 REST API (works with Chroma Cloud and self-hosted Chroma).
 /// The <c>x-chroma-token</c> header and base address are set when the HttpClient is registered.
 /// </summary>
-public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> options) : IChromaClient
+public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> options) : IVectorStore
 {
     /// <summary>Page size for listing metadata. Kept small to stay under Chroma Cloud result limits.</summary>
     internal const int PageSize = 250;
@@ -59,15 +24,15 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
 
     private string CollectionPath(string collectionId) => $"{DbPath}/collections/{Uri.EscapeDataString(collectionId)}";
 
-    public async Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct)
+    public async Task<VectorCollection?> GetCollectionAsync(CancellationToken ct)
     {
         EnsureConfigured();
         using var res = await SendAsync(() => http.GetAsync($"{DbPath}/collections/{Uri.EscapeDataString(_opts.CollectionName)}", ct));
 
         if (await IsNotFoundAsync(res, ct)) return null;
         await EnsureSuccessAsync(res, "get collection", ct);
-        return await res.Content.ReadFromJsonAsync<ChromaCollection>(ct)
-               ?? throw new ChromaException("Chroma returned an empty collection response.");
+        return await res.Content.ReadFromJsonAsync<VectorCollection>(ct)
+               ?? throw new VectorStoreException("Chroma returned an empty collection response.");
     }
 
     public async Task<int> CountAsync(string collectionId, CancellationToken ct)
@@ -115,14 +80,14 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
             .ToList();
     }
 
-    public async Task<ChromaCollection> GetOrCreateCollectionAsync(CancellationToken ct)
+    public async Task<VectorCollection> GetOrCreateCollectionAsync(CancellationToken ct)
     {
         EnsureConfigured();
         var body = new ChromaCreateCollectionRequest { Name = _opts.CollectionName };
         using var res = await SendAsync(() => http.PostAsJsonAsync($"{DbPath}/collections", body, ct));
         await EnsureSuccessAsync(res, "create collection", ct);
-        return await res.Content.ReadFromJsonAsync<ChromaCollection>(ct)
-               ?? throw new ChromaException("Chroma returned an empty collection response.");
+        return await res.Content.ReadFromJsonAsync<VectorCollection>(ct)
+               ?? throw new VectorStoreException("Chroma returned an empty collection response.");
     }
 
     public async Task<bool> DeleteCollectionAsync(CancellationToken ct)
@@ -134,7 +99,7 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
         return true;
     }
 
-    public async Task AddAsync(string collectionId, IReadOnlyList<ChromaRecord> records, CancellationToken ct)
+    public async Task AddAsync(string collectionId, IReadOnlyList<VectorRecord> records, CancellationToken ct)
     {
         if (records.Count == 0) return;
         var body = new ChromaAddRequest
@@ -235,7 +200,7 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
                 "Chroma is not configured on the server. Set Chroma:ApiKey and Chroma:TenantId.");
     }
 
-    /// <summary>Wraps network failures (DNS, TLS, timeout) as ChromaException.</summary>
+    /// <summary>Wraps network failures (DNS, TLS, timeout) as VectorStoreException.</summary>
     private static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send)
     {
         try
@@ -244,11 +209,11 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
         }
         catch (HttpRequestException ex)
         {
-            throw new ChromaException("Could not reach Chroma.", null, ex);
+            throw new VectorStoreException("Could not reach Chroma.", null, ex);
         }
         catch (TaskCanceledException ex) when (!ex.CancellationToken.IsCancellationRequested)
         {
-            throw new ChromaException("Chroma request timed out.", null, ex);
+            throw new VectorStoreException("Chroma request timed out.", null, ex);
         }
     }
 
@@ -268,10 +233,10 @@ public sealed class ChromaClient(HttpClient http, IOptions<ChromaOptions> option
 
         var status = (int)res.StatusCode;
         if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new ChromaException("Chroma rejected the server's credentials (check Chroma:ApiKey / TenantId / Database).", status);
+            throw new VectorStoreException("Chroma rejected the server's credentials (check Chroma:ApiKey / TenantId / Database).", status);
 
         var body = await res.Content.ReadAsStringAsync(ct);
         if (body.Length > 300) body = body[..300];
-        throw new ChromaException($"Chroma {operation} failed ({status}): {body}", status);
+        throw new VectorStoreException($"Chroma {operation} failed ({status}): {body}", status);
     }
 }

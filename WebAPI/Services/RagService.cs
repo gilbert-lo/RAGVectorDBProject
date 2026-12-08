@@ -1,7 +1,7 @@
 using System.ClientModel;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Options;
 
 namespace WebAPI.Services;

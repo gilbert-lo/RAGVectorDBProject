@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 using WebAPI.Services;
@@ -36,7 +36,7 @@ public interface IIngestionService
 
 /// <summary>Embeds chunks in batches and writes them to Chroma, reporting progress after each batch.</summary>
 public sealed class IngestionService(
-    IChromaClient chroma,
+    IVectorStore vectorStore,
     IEmbeddingService embeddings,
     IOptions<IngestionOptions> options,
     ILogger<IngestionService> logger) : IIngestionService
@@ -49,28 +49,28 @@ public sealed class IngestionService(
         var incoming = chunks.Select(c => c.Source).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
         IReadOnlyList<string> replaced;
         IReadOnlyList<string> added;
-        ChromaCollection collection;
+        VectorCollection collection;
 
         if (mode == IngestMode.Replace)
         {
             // "Rebuild Collection": the old data is removed only now, when embedding actually starts
-            var existed = await chroma.DeleteCollectionAsync(ct);
+            var existed = await vectorStore.DeleteCollectionAsync(ct);
             logger.LogInformation("Rebuild: deleted existing collection={Existed}", existed);
-            collection = await chroma.GetOrCreateCollectionAsync(ct);
+            collection = await vectorStore.GetOrCreateCollectionAsync(ct);
             replaced = [];
             added = incoming;
         }
         else
         {
             // "Add Documents": a re-uploaded file replaces its old vectors instead of duplicating them
-            collection = await chroma.GetOrCreateCollectionAsync(ct);
-            var existing = (await chroma.ListSourcesAsync(collection.Id, ct)).ToHashSet(StringComparer.Ordinal);
+            collection = await vectorStore.GetOrCreateCollectionAsync(ct);
+            var existing = (await vectorStore.ListSourcesAsync(collection.Id, ct)).ToHashSet(StringComparer.Ordinal);
             replaced = incoming.Where(existing.Contains).ToList();
             added = incoming.Where(s => !existing.Contains(s)).ToList();
 
             foreach (var source in replaced)
             {
-                await chroma.DeleteBySourceAsync(collection.Id, source, ct);
+                await vectorStore.DeleteBySourceAsync(collection.Id, source, ct);
                 logger.LogInformation("Append: removed old vectors for {Source}", source);
             }
         }
@@ -83,14 +83,14 @@ public sealed class IngestionService(
             var batch = chunks.Skip(i).Take(batchSize).ToList();
             var vectors = await embeddings.EmbedManyAsync(batch.Select(c => c.PageContent).ToList(), ct);
 
-            var records = batch.Select((c, j) => new ChromaRecord(
+            var records = batch.Select((c, j) => new VectorRecord(
                 Guid.NewGuid().ToString(), vectors[j], c.PageContent, c.Metadata)).ToList();
-            await chroma.AddAsync(collection.Id, records, ct);
+            await vectorStore.AddAsync(collection.Id, records, ct);
 
             await onProgress(new IngestProgress(Math.Min(i + batchSize, chunks.Count), chunks.Count));
         }
 
-        var count = await chroma.CountAsync(collection.Id, ct);
+        var count = await vectorStore.CountAsync(collection.Id, ct);
         logger.LogInformation("Ingest {Mode} done: {Chunks} chunks, collection now {Count} vectors", mode, chunks.Count, count);
         return new IngestResult(added, replaced, count);
     }

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 using WebAPI.Services;
@@ -92,7 +92,7 @@ public class HybridRetrieverTests
     {
         var chroma = new FakeChroma
         {
-            RejectRegex = new ChromaException("Chroma get failed (400): unknown operator $regex", 400),
+            RejectRegex = new VectorStoreException("Chroma get failed (400): unknown operator $regex", 400),
             Keyword = [Chunk("2", "keyword hit")]
         };
         var state = new KeywordSearchState();
@@ -117,7 +117,7 @@ public class HybridRetrieverTests
     {
         var chroma = new FakeChroma
         {
-            RejectRegex = new ChromaException("Quota exceeded: 'Number of where document predicates'", 422)
+            RejectRegex = new VectorStoreException("Quota exceeded: 'Number of where document predicates'", 422)
         };
         var state = new KeywordSearchState();
 
@@ -132,7 +132,7 @@ public class HybridRetrieverTests
         var chroma = new FakeChroma
         {
             Semantic = [Chunk("1", "semantic hit")],
-            RejectAllFilters = new ChromaException("Quota exceeded: 'Number of where document predicates'", 422)
+            RejectAllFilters = new VectorStoreException("Quota exceeded: 'Number of where document predicates'", 422)
         };
 
         var result = await Create(chroma).RetrieveAsync("collision deductible amount coverage", 4, CancellationToken.None);
@@ -165,19 +165,19 @@ public class HybridRetrieverTests
             state ?? new KeywordSearchState(),
             NullLogger<HybridRetriever>.Instance);
 
-    internal sealed class FakeChroma : IChromaClient
+    internal sealed class FakeChroma : IVectorStore
     {
-        public ChromaCollection? Collection { get; init; } = new("col-1", "knowledge-base");
+        public VectorCollection? Collection { get; init; } = new("col-1", "knowledge-base");
         public IReadOnlyList<ChunkRecord> Semantic { get; init; } = [];
         public IReadOnlyList<ChunkRecord> Keyword { get; init; } = [];
-        public ChromaException? RejectRegex { get; init; }
-        public ChromaException? RejectAllFilters { get; init; }
+        public VectorStoreException? RejectRegex { get; init; }
+        public VectorStoreException? RejectAllFilters { get; init; }
         public int LastQueryN { get; private set; }
 
         /// <summary>Every where_document filter received, as JSON.</summary>
         public List<string> Filters { get; } = [];
 
-        public Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct) => Task.FromResult(Collection);
+        public Task<VectorCollection?> GetCollectionAsync(CancellationToken ct) => Task.FromResult(Collection);
         public Task<int> CountAsync(string collectionId, CancellationToken ct) => Task.FromResult(Semantic.Count);
 
         public Task<IReadOnlyList<ChunkRecord>> QueryAsync(string collectionId, float[] embedding, int nResults, CancellationToken ct)
@@ -200,9 +200,9 @@ public class HybridRetrieverTests
             Task.FromResult<IReadOnlyList<string>>([]);
 
         // Write operations aren't used by the retriever
-        public Task<ChromaCollection> GetOrCreateCollectionAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<VectorCollection> GetOrCreateCollectionAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> DeleteCollectionAsync(CancellationToken ct) => throw new NotSupportedException();
-        public Task AddAsync(string collectionId, IReadOnlyList<ChromaRecord> records, CancellationToken ct) => throw new NotSupportedException();
+        public Task AddAsync(string collectionId, IReadOnlyList<VectorRecord> records, CancellationToken ct) => throw new NotSupportedException();
         public Task DeleteBySourceAsync(string collectionId, string source, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct) => throw new NotSupportedException();
         public Task UpdateCollectionMetadataAsync(string collectionId, IReadOnlyDictionary<string, object> metadata, CancellationToken ct) => throw new NotSupportedException();

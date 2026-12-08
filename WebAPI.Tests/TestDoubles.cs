@@ -1,5 +1,5 @@
 using System.Text.Json;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Services;
 
 namespace WebAPI.Tests;
@@ -54,13 +54,13 @@ public sealed class FakeChat : IChatService
 }
 
 /// <summary>In-memory stand-in for Chroma that records what was written and deleted.</summary>
-public sealed class InMemoryChroma : IChromaClient
+public sealed class InMemoryVectorStore : IVectorStore
 {
     private readonly Lock _gate = new();
     private int _generation;
 
     public bool Exists { get; private set; }
-    public List<ChromaRecord> Records { get; } = [];
+    public List<VectorRecord> Records { get; } = [];
     public List<string> Log { get; } = [];
 
     /// <summary>Collection-level metadata (where the app stores the profile).</summary>
@@ -69,25 +69,25 @@ public sealed class InMemoryChroma : IChromaClient
 
     private string CollectionId => $"col-{_generation}";
 
-    public InMemoryChroma WithExisting(params (string Source, string Text)[] records)
+    public InMemoryVectorStore WithExisting(params (string Source, string Text)[] records)
     {
         Exists = true;
         foreach (var (source, text) in records)
-            Records.Add(new ChromaRecord(Guid.NewGuid().ToString(), [1f], text,
+            Records.Add(new VectorRecord(Guid.NewGuid().ToString(), [1f], text,
                 new Dictionary<string, object> { ["source"] = source }));
         return this;
     }
 
-    private ChromaCollection Snapshot() => new(CollectionId, "knowledge-base",
+    private VectorCollection Snapshot() => new(CollectionId, "knowledge-base",
         CollectionMetadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
 
-    public Task<ChromaCollection?> GetCollectionAsync(CancellationToken ct)
+    public Task<VectorCollection?> GetCollectionAsync(CancellationToken ct)
     {
         Interlocked.Increment(ref GetCollectionCalls);
         lock (_gate) return Task.FromResult(Exists ? Snapshot() : null);
     }
 
-    public Task<ChromaCollection> GetOrCreateCollectionAsync(CancellationToken ct)
+    public Task<VectorCollection> GetOrCreateCollectionAsync(CancellationToken ct)
     {
         lock (_gate)
         {
@@ -126,7 +126,7 @@ public sealed class InMemoryChroma : IChromaClient
     {
         var tooBig = metadata.FirstOrDefault(kv => kv.Value is string s && System.Text.Encoding.UTF8.GetByteCount(s) > MaxMetadataValueBytes);
         if (tooBig.Key is not null)
-            throw new WebAPI.Errors.ChromaException(
+            throw new WebAPI.Errors.VectorStoreException(
                 $"Chroma update collection failed (422): Quota exceeded: 'Size of metadata dictionary value (bytes)' for key {tooBig.Key}", 422);
 
         lock (_gate)
@@ -140,7 +140,7 @@ public sealed class InMemoryChroma : IChromaClient
 
     public Task<int> CountAsync(string collectionId, CancellationToken ct) => Task.FromResult(Records.Count);
 
-    public Task AddAsync(string collectionId, IReadOnlyList<ChromaRecord> records, CancellationToken ct)
+    public Task AddAsync(string collectionId, IReadOnlyList<VectorRecord> records, CancellationToken ct)
     {
         lock (_gate)
         {
@@ -192,9 +192,9 @@ public sealed class InMemoryChroma : IChromaClient
             }
             return System.Text.RegularExpressions.Regex.IsMatch(text, pattern, options);
         }
-        throw new NotSupportedException($"Filter not supported by InMemoryChroma: {filter}");
+        throw new NotSupportedException($"Filter not supported by InMemoryVectorStore: {filter}");
     }
 
-    private static ChunkRecord ToChunk(ChromaRecord r) => new(r.Id, r.Document,
+    private static ChunkRecord ToChunk(VectorRecord r) => new(r.Id, r.Document,
         r.Metadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
 }

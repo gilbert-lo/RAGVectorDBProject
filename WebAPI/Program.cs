@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Demo;
 using WebAPI.Ingestion;
 using WebAPI.Endpoints;
@@ -38,7 +39,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 // ─── Chroma (typed HttpClient) ──────────────────────────────────────────────
-builder.Services.AddHttpClient<IChromaClient, ChromaClient>((sp, http) =>
+builder.Services.AddHttpClient<IVectorStore, ChromaClient>((sp, http) =>
 {
     var opts = sp.GetRequiredService<IOptions<ChromaOptions>>().Value;
     http.BaseAddress = new Uri(opts.BaseUrl.TrimEnd('/') + "/");

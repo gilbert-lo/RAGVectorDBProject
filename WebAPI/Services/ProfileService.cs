@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 
@@ -67,7 +67,7 @@ public sealed class ProfileCache
 }
 
 public sealed class ProfileService(
-    IChromaClient chroma,
+    IVectorStore vectorStore,
     IChatService chat,
     ProfileCache cache,
     IOptions<ChromaOptions> chromaOptions,
@@ -84,11 +84,11 @@ public sealed class ProfileService(
         if (cache.TryGet(CollectionName, out var cached)) return cached;
         try
         {
-            var profile = FromCollection(await chroma.GetCollectionAsync(ct));
+            var profile = FromCollection(await vectorStore.GetCollectionAsync(ct));
             cache.Set(CollectionName, profile);
             return profile;
         }
-        catch (Exception ex) when (ex is ChromaException or ConfigurationMissingException)
+        catch (Exception ex) when (ex is VectorStoreException or ConfigurationMissingException)
         {
             logger.LogWarning("Could not read the knowledge-base profile: {Message}", ex.Message);
             return null;
@@ -97,17 +97,17 @@ public sealed class ProfileService(
 
     public async Task<KnowledgeBaseProfile?> RegenerateAsync(CancellationToken ct)
     {
-        var collection = await chroma.GetCollectionAsync(ct);
+        var collection = await vectorStore.GetCollectionAsync(ct);
         if (collection is null)
         {
             cache.Set(CollectionName, null);
             return null;
         }
 
-        var sources = await chroma.ListSourcesAsync(collection.Id, ct);
+        var sources = await vectorStore.ListSourcesAsync(collection.Id, ct);
         if (sources.Count == 0)
         {
-            await chroma.UpdateCollectionMetadataAsync(collection.Id, ToMetadata(null), ct);
+            await vectorStore.UpdateCollectionMetadataAsync(collection.Id, ToMetadata(null), ct);
             cache.Set(CollectionName, null);
             return null;
         }
@@ -116,14 +116,14 @@ public sealed class ProfileService(
         var samples = new List<(string Source, IReadOnlyList<string> Excerpts)>();
         foreach (var source in sources.Take(MaxSourcesSampled))
         {
-            var chunks = await chroma.GetBySourceAsync(collection.Id, source, ChunksPerSource, ct);
+            var chunks = await vectorStore.GetBySourceAsync(collection.Id, source, ChunksPerSource, ct);
             samples.Add((source, chunks.Select(c => c.PageContent).ToList()));
         }
 
         var reply = await chat.CompleteAsync(ProfilePrompt, [], BuildProfileRequest(sources, samples), ChatModelKind.FastLong, ct);
         var profile = FitForStorage(ParseProfile(reply, sources, DateTimeOffset.UtcNow));
 
-        await chroma.UpdateCollectionMetadataAsync(collection.Id, ToMetadata(profile), ct);
+        await vectorStore.UpdateCollectionMetadataAsync(collection.Id, ToMetadata(profile), ct);
         cache.Set(CollectionName, profile);
 
         logger.LogInformation("Knowledge-base profile generated for {Collection}: {Description}", CollectionName, profile.Description);
@@ -175,7 +175,7 @@ public sealed class ProfileService(
     }
 
     /// <summary>Reads the profile stored in a collection's metadata; null if absent or unreadable.</summary>
-    public static KnowledgeBaseProfile? FromCollection(ChromaCollection? collection)
+    public static KnowledgeBaseProfile? FromCollection(VectorCollection? collection)
     {
         var meta = collection?.Metadata;
         if (meta is null

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Options;
 using WebAPI.Services;
 using MsOptions = Microsoft.Extensions.Options.Options;
@@ -9,9 +9,9 @@ namespace WebAPI.Tests;
 
 public class ProfileServiceTests
 {
-    private static (ProfileService Service, InMemoryChroma Chroma, FakeChat Chat, ProfileCache Cache) Create(InMemoryChroma? chroma = null)
+    private static (ProfileService Service, InMemoryVectorStore Chroma, FakeChat Chat, ProfileCache Cache) Create(InMemoryVectorStore? chroma = null)
     {
-        chroma ??= new InMemoryChroma();
+        chroma ??= new InMemoryVectorStore();
         var chat = new FakeChat();
         var cache = new ProfileCache();
         var service = new ProfileService(chroma, chat, cache, MsOptions.Create(new ChromaOptions()), NullLogger<ProfileService>.Instance);
@@ -82,7 +82,7 @@ public class ProfileServiceTests
     [Fact]
     public async Task Regenerate_SamplesDocuments_StoresInCollectionMetadata_AndReadsBack()
     {
-        var (service, chroma, chat, _) = Create(new InMemoryChroma().WithExisting(
+        var (service, chroma, chat, _) = Create(new InMemoryVectorStore().WithExisting(
             ("auto.docx", "Collision deductible is $500."), ("home.docx", "Home deductible is $1,000.")));
 
         var profile = await service.RegenerateAsync(CancellationToken.None);
@@ -112,7 +112,7 @@ public class ProfileServiceTests
     [Fact]
     public async Task Regenerate_EmptyCollection_ClearsProfile()
     {
-        var chroma = new InMemoryChroma().WithExisting(("a.txt", "x"));
+        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
         var (service, _, _, _) = Create(chroma);
         await service.RegenerateAsync(CancellationToken.None);
         chroma.Records.Clear();
@@ -124,7 +124,7 @@ public class ProfileServiceTests
     [Fact]
     public async Task Get_UsesCache_SoQuestionsDontReadMetadataEveryTime()
     {
-        var chroma = new InMemoryChroma().WithExisting(("a.txt", "x"));
+        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
         var (service, _, _, _) = Create(chroma);
         await service.RegenerateAsync(CancellationToken.None);
         var callsBefore = chroma.GetCollectionCalls;
@@ -140,7 +140,7 @@ public class ProfileServiceTests
     [Fact]
     public async Task Get_AfterInvalidate_ReadsCollectionAgain()
     {
-        var chroma = new InMemoryChroma().WithExisting(("a.txt", "x"));
+        var chroma = new InMemoryVectorStore().WithExisting(("a.txt", "x"));
         var (service, _, _, _) = Create(chroma);
         await service.RegenerateAsync(CancellationToken.None);
 
@@ -155,11 +155,11 @@ public class ProfileServiceTests
     [Fact]
     public void FromCollection_MissingOrBrokenMetadata_ReturnsNull()
     {
-        static ChromaCollection With(Dictionary<string, object> meta) => new("id", "n",
+        static VectorCollection With(Dictionary<string, object> meta) => new("id", "n",
             meta.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
 
         Assert.Null(ProfileService.FromCollection(null));
-        Assert.Null(ProfileService.FromCollection(new ChromaCollection("id", "n")));
+        Assert.Null(ProfileService.FromCollection(new VectorCollection("id", "n")));
         Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 0 })));
         Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 1, ["rag_profile_0"] = "{broken" })));
         Assert.Null(ProfileService.FromCollection(With(new() { [ProfileService.PartsKey] = 2, ["rag_profile_0"] = "{}" }))); // part missing
@@ -183,10 +183,10 @@ public class ProfileServiceTests
         var metadata = ProfileService.ToMetadata(fitted);
 
         Assert.All(metadata.Values.OfType<string>(), v =>
-            Assert.True(System.Text.Encoding.UTF8.GetByteCount(v) <= InMemoryChroma.MaxMetadataValueBytes));
+            Assert.True(System.Text.Encoding.UTF8.GetByteCount(v) <= InMemoryVectorStore.MaxMetadataValueBytes));
         Assert.True((int)metadata[ProfileService.PartsKey] <= ProfileService.MaxParts);
 
-        var collection = new ChromaCollection("id", "n", metadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
+        var collection = new VectorCollection("id", "n", metadata.ToDictionary(kv => kv.Key, kv => JsonSerializer.SerializeToElement(kv.Value)));
         var read = ProfileService.FromCollection(collection);
         Assert.NotNull(read);
         Assert.Equal(fitted.Description, read.Description);
@@ -217,14 +217,14 @@ public class ProfileServiceTests
     [Fact]
     public async Task Regenerate_WithLongModelReply_StillStoresWithinChromaLimits()
     {
-        var (service, chroma, chat, _) = Create(new InMemoryChroma().WithExisting(("a.pdf", "text")));
+        var (service, chroma, chat, _) = Create(new InMemoryVectorStore().WithExisting(("a.pdf", "text")));
         var big = BigProfile("deductible");
         chat.ProfileReply = _ => JsonSerializer.Serialize(new
         {
             description = big.Description, keyTerms = big.KeyTerms, suggestedQuestions = big.SuggestedQuestions
         });
 
-        var profile = await service.RegenerateAsync(CancellationToken.None);   // InMemoryChroma throws if any value > 256 bytes
+        var profile = await service.RegenerateAsync(CancellationToken.None);   // InMemoryVectorStore throws if any value > 256 bytes
 
         Assert.NotNull(profile);
         Assert.Equal(profile.Description, ProfileService.FromCollection(await chroma.GetCollectionAsync(CancellationToken.None))?.Description);

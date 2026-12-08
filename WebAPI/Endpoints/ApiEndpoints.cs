@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 using WebAPI.Services;
@@ -50,7 +50,7 @@ public static class ApiEndpoints
     /// Only booleans and status strings — never the keys.
     /// </summary>
     internal static async Task<HealthResponse> GetHealthAsync(
-        IChromaClient chroma, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chromaOpts,
+        IVectorStore vectorStore, IOptions<OpenAIOptions> openAi, IOptions<ChromaOptions> chromaOpts,
         IOptions<RagOptions> ragOpts, IOptions<DemoOptions> demoOpts, CancellationToken ct)
     {
         var c = chromaOpts.Value;
@@ -66,10 +66,10 @@ public static class ApiEndpoints
             try
             {
                 // Looking up the collection checks connectivity, credentials, tenant and database in one call.
-                var collection = await chroma.GetCollectionAsync(ct);
+                var collection = await vectorStore.GetCollectionAsync(ct);
                 chromaHealth = new ChromaHealth(true, "connected", c.Database, c.CollectionName, collection is not null, null);
             }
-            catch (ChromaException ex)
+            catch (VectorStoreException ex)
             {
                 var status = ex.StatusCode is 401 or 403 ? "unauthorized" : "disconnected";
                 chromaHealth = new ChromaHealth(true, status, c.Database, c.CollectionName, false, ex.Message);
@@ -90,14 +90,14 @@ public static class ApiEndpoints
             : (rag.MaxQuestionLength, rag.MaxK);
 
     internal static async Task<CollectionInfo> GetCollectionAsync(
-        IChromaClient chroma, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
+        IVectorStore vectorStore, IOptions<ChromaOptions> chromaOpts, CancellationToken ct)
     {
         var name = chromaOpts.Value.CollectionName;
-        var collection = await chroma.GetCollectionAsync(ct);
+        var collection = await vectorStore.GetCollectionAsync(ct);
         if (collection is null) return new CollectionInfo(name, false, 0, [], null);
 
-        var countTask = chroma.CountAsync(collection.Id, ct);
-        var sources = await chroma.ListSourcesAsync(collection.Id, ct);
+        var countTask = vectorStore.CountAsync(collection.Id, ct);
+        var sources = await vectorStore.ListSourcesAsync(collection.Id, ct);
         // The stored profile doesn't include the document list (metadata size limits); it's the collection's sources
         var profile = ProfileService.FromCollection(collection) is { } p ? p with { Documents = sources } : null;
         return new CollectionInfo(name, true, await countTask, sources, profile);

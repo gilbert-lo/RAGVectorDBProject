@@ -42,7 +42,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails, I
         BadHttpRequestException e       => (e.StatusCode, "Bad request", e.Message),
         InvalidDataException e          => (StatusCodes.Status400BadRequest, "Invalid upload", e.Message),
         ConfigurationMissingException e => (StatusCodes.Status503ServiceUnavailable, "Server not configured", e.Message),
-        ChromaException e               => (StatusCodes.Status502BadGateway, "Vector database error", e.Message),
+        VectorStoreException e               => (StatusCodes.Status502BadGateway, "Vector database error", e.Message),
         ClientResultException e         => (StatusCodes.Status502BadGateway, "OpenAI error", $"OpenAI request failed ({e.Status})."),
         OperationCanceledException      => (499, "Request cancelled", "The request was cancelled."),
         _                               => (StatusCodes.Status500InternalServerError, "Unexpected error", "An unexpected server error occurred.")

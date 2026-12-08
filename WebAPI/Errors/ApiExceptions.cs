@@ -18,8 +18,8 @@ public sealed class SessionNotFoundException()
 public sealed class CollectionBusyException()
     : Exception("Another update to the knowledge base is in progress. Please try again when it finishes.");
 
-/// <summary>Chroma returned an error or could not be reached. Mapped to 502.</summary>
-public sealed class ChromaException(string message, int? statusCode = null, Exception? inner = null)
+/// <summary>The vector database returned an error or could not be reached. Mapped to 502.</summary>
+public sealed class VectorStoreException(string message, int? statusCode = null, Exception? inner = null)
     : Exception(message, inner)
 {
     public int? StatusCode { get; } = statusCode;

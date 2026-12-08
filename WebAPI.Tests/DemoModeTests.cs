@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Demo;
 using WebAPI.Endpoints;
 using WebAPI.Options;
@@ -22,7 +22,7 @@ public class DemoModeTests
     private sealed class DemoFactory(int perMinute = 3, int perDay = 100, int total = 1000, bool demo = true)
         : WebApplicationFactory<Program>
     {
-        public InMemoryChroma Chroma { get; } = new InMemoryChroma().WithExisting(("home.docx", "The home deductible is $1,000."));
+        public InMemoryVectorStore Chroma { get; } = new InMemoryVectorStore().WithExisting(("home.docx", "The home deductible is $1,000."));
         public FakeChat Chat { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -40,8 +40,8 @@ public class DemoModeTests
 
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<IChromaClient>();
-                services.AddSingleton<IChromaClient>(Chroma);
+                services.RemoveAll<IVectorStore>();
+                services.AddSingleton<IVectorStore>(Chroma);
                 services.RemoveAll<IEmbeddingService>();
                 services.AddSingleton<IEmbeddingService, FakeEmbeddings>();
                 services.RemoveAll<IChatService>();

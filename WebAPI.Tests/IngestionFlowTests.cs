@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Services;
 
 namespace WebAPI.Tests;
@@ -18,7 +18,7 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
 {
     public sealed class Factory : WebApplicationFactory<Program>
     {
-        public InMemoryChroma Chroma { get; } = new();
+        public InMemoryVectorStore Chroma { get; } = new();
         public FakeChat Chat { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -32,8 +32,8 @@ public class IngestionFlowTests : IClassFixture<IngestionFlowTests.Factory>
 
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<IChromaClient>();
-                services.AddSingleton<IChromaClient>(Chroma);
+                services.RemoveAll<IVectorStore>();
+                services.AddSingleton<IVectorStore>(Chroma);
                 services.RemoveAll<IEmbeddingService>();
                 services.AddSingleton<IEmbeddingService, FakeEmbeddings>();
                 services.RemoveAll<IChatService>();

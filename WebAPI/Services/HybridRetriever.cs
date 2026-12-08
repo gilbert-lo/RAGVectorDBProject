@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using WebAPI.Chroma;
+using WebAPI.VectorStore;
 using WebAPI.Errors;
 using WebAPI.Options;
 
@@ -29,7 +30,7 @@ public sealed class KeywordSearchState
 /// still uses the semantic results.
 /// </summary>
 public sealed partial class HybridRetriever(
-    IChromaClient chroma,
+    IVectorStore vectorStore,
     IEmbeddingService embeddings,
     IOptions<ChromaOptions> chromaOptions,
     KeywordSearchState keywordState,
@@ -40,13 +41,13 @@ public sealed partial class HybridRetriever(
 
     public async Task<IReadOnlyList<ChunkRecord>> RetrieveAsync(string query, int k, CancellationToken ct)
     {
-        var collection = await chroma.GetCollectionAsync(ct)
+        var collection = await vectorStore.GetCollectionAsync(ct)
                          ?? throw new CollectionNotFoundException(chromaOptions.Value.CollectionName);
 
         // Embedding + keyword search are independent, so run them together.
         var keywordTask = KeywordSearchAsync(collection.Id, ExtractTerms(query), k, ct);
         var vector = await embeddings.EmbedAsync(query, ct);
-        var semantic = await chroma.QueryAsync(collection.Id, vector, k, ct);
+        var semantic = await vectorStore.QueryAsync(collection.Id, vector, k, ct);
         var keyword = await keywordTask;
 
         var merged = Merge(semantic, keyword);
@@ -71,9 +72,9 @@ public sealed partial class HybridRetriever(
             {
                 try
                 {
-                    return await chroma.GetByDocumentFilterAsync(collectionId, WhereDocument.Regex(BuildRegexPattern(terms)), k, ct);
+                    return await vectorStore.GetByDocumentFilterAsync(collectionId, WhereDocument.Regex(BuildRegexPattern(terms)), k, ct);
                 }
-                catch (ChromaException ex) when (ex.StatusCode is 400 or 422)
+                catch (VectorStoreException ex) when (ex.StatusCode is 400 or 422)
                 {
                     // A quota error is about this request; anything else means regex isn't supported here
                     if (!ex.Message.Contains("quota", StringComparison.OrdinalIgnoreCase))
@@ -83,9 +84,9 @@ public sealed partial class HybridRetriever(
             }
 
             var needles = BuildContainsNeedles(terms, chromaOptions.Value.MaxWhereDocumentPredicates);
-            return await chroma.GetByDocumentFilterAsync(collectionId, WhereDocument.ContainsAny(needles), k, ct);
+            return await vectorStore.GetByDocumentFilterAsync(collectionId, WhereDocument.ContainsAny(needles), k, ct);
         }
-        catch (ChromaException ex)
+        catch (VectorStoreException ex)
         {
             logger.LogWarning("Keyword search skipped, using semantic results only: {Message}", ex.Message);
             return [];
