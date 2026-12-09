@@ -114,7 +114,8 @@ try {
         }
     }
 
-    foreach ($name in $RemoveSettings) {
+    # Split on commas too: "powershell -File" passes "A,B" as one string
+    foreach ($name in ($RemoveSettings -split ',')) {
         $name = $name.Trim()
         if (-not $name) { continue }
         # Fails harmlessly when the setting isn't there
