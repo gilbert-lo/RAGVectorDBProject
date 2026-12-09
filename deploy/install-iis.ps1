@@ -11,11 +11,16 @@
       4. Creates the site with an HTTP binding on the given port
       5. (optional) Stores settings from a KEY=VALUE file (e.g. ragapi.env) as environment
          variables in IIS's applicationHost.config, NOT in the site folder. Values are never printed.
+         (optional) Removes settings that are no longer used (-RemoveSettings).
       6. Recycles the pool and checks /api/health
 
 .EXAMPLE
     dotnet publish WebAPI -c Release -o publish
     .\deploy\install-iis.ps1 -PublishPath .\publish -EnvFile .\ragapi.env -InstallHostingBundle
+
+.EXAMPLE
+    # Update, and drop settings an older version used
+    .\deploy\install-iis.ps1 -PublishPath .\publish -EnvFile .\ragapi.env -RemoveSettings Chroma__ApiKey,Chroma__TenantId
 #>
 param(
     [Parameter(Mandatory)] [string] $PublishPath,
@@ -23,6 +28,7 @@ param(
     [int]    $Port = 8090,
     [string] $SitePath = "C:\inetpub\RagSite",
     [string] $EnvFile,
+    [string[]] $RemoveSettings,
     [switch] $InstallHostingBundle,
     [string] $LogPath
 )
@@ -106,6 +112,14 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Could not store setting $name (appcmd exit $LASTEXITCODE)." }
             Write-Host "    set $name"
         }
+    }
+
+    foreach ($name in $RemoveSettings) {
+        $name = $name.Trim()
+        if (-not $name) { continue }
+        # Fails harmlessly when the setting isn't there
+        & $appcmd set config $SiteName -section:system.webServer/aspNetCore /-"environmentVariables.[name='$name']" /commit:apphost 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { Write-Host "    removed $name" } else { Write-Host "    $name was not set" }
     }
 
     # --- 6. Start + verify --------------------------------------------------

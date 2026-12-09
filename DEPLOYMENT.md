@@ -28,6 +28,8 @@ dotnet publish WebAPI -c Release -o publish
 ```
 - `-InstallHostingBundle` is only needed the first time (it restarts IIS).
 - `-EnvFile` stores the keys in applicationHost.config. Leave it out on updates if the keys haven't changed.
+- `-RemoveSettings` deletes settings that are no longer used, e.g. `-RemoveSettings Chroma__ApiKey,Chroma__TenantId`
+  after upgrading from the Chroma version.
 - On updates it takes the site offline with `app_offline.htm` while copying, then brings it back.
 - Defaults: site `RagSite`, pool `RagSitePool`, folder `C:\inetpub\RagSite`.
 
