@@ -358,11 +358,14 @@ public class QdrantVectorStoreTests
     }
 
     [Fact]
-    public async Task ListSources_UsesFacet_SortedIgnoringCase()
+    public async Task ListSources_UsesFacet_SortedIgnoringCase_SkippingDeletedValues()
     {
+        // Real Qdrant 1.20 response shape: a deleted document stays in an exact facet with count 0
         var (store, stub) = Create(new()
         {
-            [$"POST {Kb}/facet"] = () => Ok("""{"hits":[{"value":"b.docx","count":9},{"value":"A.pdf","count":3},{"value":"","count":1}]}""")
+            [$"POST {Kb}/facet"] = () => Ok("""
+                {"hits":[{"value":"b.docx","count":9},{"value":"A.pdf","count":3},{"value":"","count":1},{"value":"deleted.txt","count":0}]}
+                """)
         });
 
         var sources = await store.ListSourcesAsync("knowledge-base", CancellationToken.None);

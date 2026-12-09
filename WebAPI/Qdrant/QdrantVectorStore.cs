@@ -128,13 +128,18 @@ public sealed class QdrantVectorStore(HttpClient http, IOptions<QdrantOptions> o
     public Task<IReadOnlyList<ChunkRecord>> GetBySourceAsync(string collectionId, string source, int limit, CancellationToken ct) =>
         ScrollAsync(collectionId, SourceFilter(source), limit, ct);
 
-    /// <summary>Distinct <c>source</c> values via the facet API (uses the keyword index on <c>source</c>).</summary>
+    /// <summary>
+    /// Distinct <c>source</c> values via the facet API (uses the keyword index on <c>source</c>).
+    /// An exact facet still lists values whose points were all deleted, with count 0 (seen on Qdrant 1.20),
+    /// so only values with a positive count are documents.
+    /// </summary>
     public async Task<IReadOnlyList<string>> ListSourcesAsync(string collectionId, CancellationToken ct)
     {
         var result = await PostAsync($"{CollectionPath(collectionId)}/facet",
             new { key = SourceKey, limit = MaxFacetValues, exact = true }, "list sources", ct);
 
         return result.GetProperty("hits").EnumerateArray()
+            .Where(h => h.TryGetProperty("count", out var c) && c.ValueKind == JsonValueKind.Number && c.GetInt64() > 0)
             .Select(h => h.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null)
             .OfType<string>()
             .Where(s => s.Length > 0)
